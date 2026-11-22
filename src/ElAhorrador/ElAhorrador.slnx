@@ -1,5 +1,7 @@
 <Solution>
-  <Project Path="ElAhorrador.Presentacion/ElAhorrador.Presentacion.csproj" />
-  <Project Path="ElAhorrador.Negocio/ElAhorrador.Negocio.csproj" />
   <Project Path="ElAhorrador.Datos/ElAhorrador.Datos.csproj" />
+  <Project Path="ElAhorrador.Entidades/ElAhorrador.Entidades.csproj" Id="d5749256-536e-4239-b7e9-2f7c7c6703bc" />
+  <Project Path="ElAhorrador.Negocio/ElAhorrador.Negocio.csproj" />
+  <Project Path="ElAhorrador.Presentacion/ElAhorrador.Presentacion.csproj" />
+  <Project Path="ElAhorrador.Seguridad/ElAhorrador.Seguridad.csproj" Id="b953cd21-20b8-4f29-8013-c513c3cc802b" />
 </Solution>
