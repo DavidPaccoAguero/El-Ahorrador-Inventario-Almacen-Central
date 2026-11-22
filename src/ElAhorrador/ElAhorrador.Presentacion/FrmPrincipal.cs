@@ -1,185 +1,172 @@
 ﻿using System;
 using System.Collections.Generic;
-using System.ComponentModel;
 using System.Drawing;
-using System.Text;
 using System.Windows.Forms;
-using System.Linq;
-using System.Data;
-using ElAhorrador.Negocio.Dominio;
-using ElAhorrador.Negocio.Intercambio;
-using ElAhorrador.Negocio.Seguridad;
-using ElAhorrador.Negocio.Servicios;
+using ElAhorrador.Negocio;
+using ElAhorrador.Presentacion.Controles;
+using ElAhorrador.Presentacion.Infraestructura;
+using ElAhorrador.Seguridad;
 
 namespace ElAhorrador.Presentacion
 {
     public partial class FrmPrincipal : Form
     {
-        private readonly ServicioUsuarios _servicioUsuarios;
-        private readonly ServicioCatalogos _servicioCatalogos;
-        private readonly ServicioInventario _servicioInventario;
+        private static readonly Color ColorMenuNormal = Color.FromArgb(24, 77, 59);
+        private static readonly Color ColorMenuActivo = Color.FromArgb(35, 107, 78);
 
-        public FrmPrincipal(ServicioUsuarios servicioUsuarios, ServicioCatalogos servicioCatalogos, ServicioInventario servicioInventario)
+        private readonly IServiciosAplicacion _servicios;
+        private readonly Sesion _sesion;
+        private readonly Dictionary<string, Button> _botonesMenu;
+
+        private Control? _vistaActual;
+        private string _claveVistaActual = string.Empty;
+
+        public bool CerroSesionManualmente { get; private set; }
+
+        public FrmPrincipal(IServiciosAplicacion servicios, Sesion sesion)
         {
+            _servicios = servicios;
+            _sesion = sesion;
             InitializeComponent();
-            _servicioUsuarios = servicioUsuarios;
-            _servicioCatalogos = servicioCatalogos;
-            _servicioInventario = servicioInventario;
-        }
 
-        private void FrmPrincipal_Load(object sender, EventArgs e)
-        {
-            var usuario = SesionActual.UsuarioActivo;
-            if (usuario != null)
+            _botonesMenu = new Dictionary<string, Button>(StringComparer.OrdinalIgnoreCase)
             {
-                lblUsuario.Text = $"{usuario.NombreCompleto}\r\n{usuario.RolDescripcion}";
-                lblEncabezado.Text = $"Almacén Central  |  Sesión activa: {usuario.NombreUsuario} ({usuario.RolDescripcion})";
-                btnNuevoProducto.Visible = usuario.EsJefe;
-            }
-
-            CargarCombosNuevoProducto();
-            MostrarVistaInicio();
-        }
-
-        private void CargarCombosNuevoProducto()
-        {
-            cboProdCategoria.DataSource = _servicioCatalogos.ListarCategoriasActivas();
-            cboProdCategoria.DisplayMember = "Nombre";
-            cboProdCategoria.ValueMember = "IdCategoria";
-
-            cboProdUnidadInicial.DataSource = _servicioCatalogos.ListarUnidadesStockActivas();
-            cboProdUnidadInicial.DisplayMember = "EtiquetaCombo";
-            cboProdUnidadInicial.ValueMember = "IdUnidadMedida";
-
-            cboProdUbicacionInicial.DataSource = _servicioCatalogos.ListarUbicacionesActivas();
-            cboProdUbicacionInicial.DisplayMember = "EtiquetaCombo";
-            cboProdUbicacionInicial.ValueMember = "IdUbicacion";
-
-            cboProdClasificacion.SelectedIndex = 0;
-            cboProdConservacion.SelectedIndex = 0;
-        }
-
-        private void btnInicio_Click(object sender, EventArgs e)
-        {
-            MostrarVistaInicio();
-        }
-
-        private void btnCatalogos_Click(object sender, EventArgs e)
-        {
-            MostrarVistaProductos();
-        }
-
-        private void btnEntradas_Click(object sender, EventArgs e)
-        {
-            using var frmEntradas = new FrmEntradas(_servicioInventario, _servicioCatalogos);
-            frmEntradas.ShowDialog(this);
-        }
-
-        private void btnStock_Click(object sender, EventArgs e)
-        {
-            using var frmStock = new FrmStock(_servicioInventario, _servicioCatalogos);
-            frmStock.ShowDialog(this);
-        }
-
-        private void btnCerrarSesion_Click(object sender, EventArgs e)
-        {
-            _servicioUsuarios.CerrarSesion();
-            Close();
-        }
-
-        private void txtBuscarProducto_TextChanged(object sender, EventArgs e)
-        {
-            CargarProductosEnTabla();
-        }
-
-        private void btnNuevoProducto_Click(object sender, EventArgs e)
-        {
-            MostrarVistaNuevoProducto();
-        }
-
-        private void btnCancelarProducto_Click(object sender, EventArgs e)
-        {
-            MostrarVistaProductos();
-        }
-
-        private void btnGuardarProducto_Click(object sender, EventArgs e)
-        {
-            if (cboProdCategoria.SelectedItem is not Categoria cat ||
-                cboProdUnidadInicial.SelectedItem is not UnidadControlStock uni ||
-                cboProdUbicacionInicial.SelectedItem is not Ubicacion ubi)
-            {
-                return;
-            }
-
-            var datos = new DatosProducto
-            {
-                Codigo = txtProdCodigo.Text,
-                Nombre = txtProdNombre.Text,
-                PresentacionFisica = txtProdPresentacion.Text,
-                Descripcion = txtProdDescripcion.Text,
-                IdCategoria = cat.IdCategoria,
-                Clasificacion = cboProdClasificacion.SelectedItem?.ToString() ?? "ALIMENTO",
-                ConservacionRequerida = cboProdConservacion.SelectedItem?.ToString() ?? "SECO",
-                ControlLote = chkProdLote.Checked,
-                ControlVencimiento = chkProdVencimiento.Checked,
-                IdUnidadMedidaInicial = uni.IdUnidadMedida,
-                IdUbicacionInicial = ubi.IdUbicacion
+                ["inicio"] = btnInicio,
+                ["entradas"] = btnEntradas,
+                ["stock"] = btnStock,
+                ["salidas"] = btnSalidas,
+                ["ajustes"] = btnAjustes,
+                ["perdidas"] = btnPerdidas,
+                ["productos"] = btnCatalogos
             };
 
-            var resultado = _servicioCatalogos.RegistrarProducto(datos);
-            if (!resultado.Exito)
+            btnCatalogos.Visible = _sesion.EsJefe;
+
+            lblUsuario.Text = $"{_sesion.NombreCompleto}\r\n{_sesion.RolDescripcion}";
+            lblEncabezado.Text = $"Almacén Central  |  Sesión activa: {_sesion.NombreUsuario} ({_sesion.RolDescripcion})";
+            lblFechaHora.Text = DateTime.Now.ToString("dd MMM yyyy · HH:mm");
+
+            NavegarA("inicio");
+        }
+
+        public void FinalizarSesion()
+        {
+            _sesion.Cerrar();
+        }
+
+        public void NavegarA(string clave)
+        {
+            if (string.Equals(_claveVistaActual, clave, StringComparison.OrdinalIgnoreCase))
             {
-                MessageBox.Show(resultado.Mensaje, "No se pudo guardar el producto", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 return;
             }
 
-            MessageBox.Show(resultado.Mensaje, "Operación completada", MessageBoxButtons.OK, MessageBoxIcon.Information);
-            txtProdCodigo.Clear();
-            txtProdNombre.Clear();
-            txtProdPresentacion.Clear();
-            txtProdDescripcion.Clear();
-            MostrarVistaProductos();
-        }
-
-        private void MostrarVistaInicio()
-        {
-            panelVistaInicio.Visible = true;
-            panelVistaProductos.Visible = false;
-            panelVistaNuevoProducto.Visible = false;
-            panelVistaInicio.BringToFront();
-        }
-
-        private void MostrarVistaProductos()
-        {
-            panelVistaProductos.Visible = true;
-            panelVistaInicio.Visible = false;
-            panelVistaNuevoProducto.Visible = false;
-            panelVistaProductos.BringToFront();
-            CargarProductosEnTabla();
-        }
-
-        private void MostrarVistaNuevoProducto()
-        {
-            panelVistaNuevoProducto.Visible = true;
-            panelVistaProductos.Visible = false;
-            panelVistaInicio.Visible = false;
-            panelVistaNuevoProducto.BringToFront();
-            txtProdCodigo.Focus();
-        }
-
-        private void CargarProductosEnTabla()
-        {
-            var productos = _servicioCatalogos.ConsultarProductos(txtBuscarProducto.Text);
-
-            dgvProductos.DataSource = productos.Select(p => new
+            if (string.Equals(clave, "productos", StringComparison.OrdinalIgnoreCase) && !_sesion.EsJefe)
             {
-                Código = p.Codigo,
-                Producto = p.Nombre,
-                Categoría = p.NombreCategoria,
-                Presentación = p.PresentacionFisica,
-                Conservación = p.ConservacionRequerida,
-                Estado = p.EstadoTexto
-            }).ToList();
+                MessageBox.Show(
+                    "Solo el Jefe de Almacén tiene acceso al módulo de Catálogos.",
+                    "Acceso restringido",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Warning);
+                return;
+            }
+
+            if (!ConfirmarDescarteCambios())
+            {
+                return;
+            }
+
+            Control nuevaVista = clave.ToLowerInvariant() switch
+            {
+                "inicio" => new UcInicio(_servicios, _sesion, NavegarA),
+                "productos" => new UcCatalogos(_servicios, _sesion),
+                "entradas" => new UcEntradas(_servicios, _sesion),
+                "stock" => new UcStock(_servicios, _sesion),
+                "salidas" => new UcSalidas(_servicios, _sesion),
+                "ajustes" => new UcAjustes(_servicios, _sesion),
+                "perdidas" => new UcPerdidas(_servicios, _sesion),
+                _ => new UcInicio(_servicios, _sesion, NavegarA)
+            };
+
+            panelContenido.SuspendLayout();
+            try
+            {
+                panelContenido.Controls.Clear();
+                _vistaActual?.Dispose();
+
+                nuevaVista.Dock = DockStyle.Fill;
+                panelContenido.Controls.Add(nuevaVista);
+                _vistaActual = nuevaVista;
+                _claveVistaActual = clave;
+            }
+            finally
+            {
+                panelContenido.ResumeLayout();
+            }
+
+            lblFechaHora.Text = DateTime.Now.ToString("dd MMM yyyy · HH:mm");
+            ActualizarResaltadoMenu(clave);
+        }
+
+        private void ActualizarResaltadoMenu(string claveActiva)
+        {
+            foreach (KeyValuePair<string, Button> par in _botonesMenu)
+            {
+                bool esActivo = string.Equals(par.Key, claveActiva, StringComparison.OrdinalIgnoreCase);
+                par.Value.BackColor = esActivo ? ColorMenuActivo : ColorMenuNormal;
+            }
+        }
+
+        private bool ConfirmarDescarteCambios()
+        {
+            if (_vistaActual is IVistaOperativa vista && vista.TieneCambiosSinGuardar)
+            {
+                DialogResult respuesta = MessageBox.Show(
+                    "Hay datos sin guardar en la pantalla actual. ¿Desea descartarlos y continuar?",
+                    "Cambios sin guardar",
+                    MessageBoxButtons.YesNo,
+                    MessageBoxIcon.Warning);
+
+                return respuesta == DialogResult.Yes;
+            }
+
+            return true;
+        }
+
+        private void btnInicio_Click(object? sender, EventArgs e) => NavegarA("inicio");
+        private void btnEntradas_Click(object? sender, EventArgs e) => NavegarA("entradas");
+        private void btnStock_Click(object? sender, EventArgs e) => NavegarA("stock");
+        private void btnSalidas_Click(object? sender, EventArgs e) => NavegarA("salidas");
+        private void btnAjustes_Click(object? sender, EventArgs e) => NavegarA("ajustes");
+        private void btnPerdidas_Click(object? sender, EventArgs e) => NavegarA("perdidas");
+        private void btnCatalogos_Click(object? sender, EventArgs e) => NavegarA("productos");
+
+        private void btnCerrarSesion_Click(object? sender, EventArgs e)
+        {
+            if (!ConfirmarDescarteCambios())
+            {
+                return;
+            }
+
+            DialogResult respuesta = MessageBox.Show(
+                "¿Desea cerrar su sesión actual?",
+                "Cerrar sesión",
+                MessageBoxButtons.YesNo,
+                MessageBoxIcon.Question);
+
+            if (respuesta == DialogResult.Yes)
+            {
+                CerroSesionManualmente = true;
+                Close();
+            }
+        }
+
+        private void FrmPrincipal_FormClosing(object? sender, FormClosingEventArgs e)
+        {
+            if (!CerroSesionManualmente && !ConfirmarDescarteCambios())
+            {
+                e.Cancel = true;
+            }
         }
     }
 }

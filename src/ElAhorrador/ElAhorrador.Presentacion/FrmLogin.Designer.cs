@@ -40,6 +40,7 @@
             txtContrasena = new TextBox();
             btnIngresar = new Button();
             lblEstadoBd = new Label();
+            btnReintentar = new Button();
             panelIzquierdo.SuspendLayout();
             panelTarjeta.SuspendLayout();
             SuspendLayout();
@@ -63,29 +64,29 @@
             lblMarca.ForeColor = Color.White;
             lblMarca.Location = new Point(45, 180);
             lblMarca.Name = "lblMarca";
-            lblMarca.Size = new Size(256, 41);
+            lblMarca.Size = new Size(250, 41);
             lblMarca.TabIndex = 0;
             lblMarca.Text = "EL AHORRADOR";
             // 
             // lblSubtitulo
             // 
             lblSubtitulo.AutoSize = true;
-            lblSubtitulo.Font = new Font("Segoe UI", 13F, FontStyle.Regular);
+            lblSubtitulo.Font = new Font("Segoe UI", 13F);
             lblSubtitulo.ForeColor = Color.FromArgb(215, 230, 222);
             lblSubtitulo.Location = new Point(45, 230);
             lblSubtitulo.Name = "lblSubtitulo";
-            lblSubtitulo.Size = new Size(200, 50);
+            lblSubtitulo.Size = new Size(188, 50);
             lblSubtitulo.TabIndex = 1;
             lblSubtitulo.Text = "Gestión de inventarios\r\ny control de almacén";
             // 
             // lblSede
             // 
             lblSede.AutoSize = true;
-            lblSede.Font = new Font("Segoe UI", 10F, FontStyle.Regular);
+            lblSede.Font = new Font("Segoe UI", 10F);
             lblSede.ForeColor = Color.FromArgb(190, 215, 200);
             lblSede.Location = new Point(45, 530);
             lblSede.Name = "lblSede";
-            lblSede.Size = new Size(185, 19);
+            lblSede.Size = new Size(178, 19);
             lblSede.TabIndex = 2;
             lblSede.Text = "Almacén Central - Arequipa";
             // 
@@ -110,18 +111,18 @@
             lblIniciar.ForeColor = Color.FromArgb(30, 45, 38);
             lblIniciar.Location = new Point(40, 35);
             lblIniciar.Name = "lblIniciar";
-            lblIniciar.Size = new Size(162, 32);
+            lblIniciar.Size = new Size(165, 32);
             lblIniciar.TabIndex = 0;
             lblIniciar.Text = "Iniciar sesión";
             // 
             // lblUsuario
             // 
             lblUsuario.AutoSize = true;
-            lblUsuario.Font = new Font("Segoe UI", 9.5F, FontStyle.Regular);
+            lblUsuario.Font = new Font("Segoe UI", 9.5F);
             lblUsuario.ForeColor = Color.FromArgb(90, 105, 95);
             lblUsuario.Location = new Point(40, 95);
             lblUsuario.Name = "lblUsuario";
-            lblUsuario.Size = new Size(52, 17);
+            lblUsuario.Size = new Size(53, 17);
             lblUsuario.TabIndex = 1;
             lblUsuario.Text = "Usuario";
             // 
@@ -129,19 +130,19 @@
             // 
             txtUsuario.Font = new Font("Segoe UI", 11F);
             txtUsuario.Location = new Point(40, 120);
+            txtUsuario.MaxLength = 40;
             txtUsuario.Name = "txtUsuario";
             txtUsuario.Size = new Size(360, 27);
             txtUsuario.TabIndex = 2;
-            txtUsuario.Text = "d.pacco";
             // 
             // lblContrasena
             // 
             lblContrasena.AutoSize = true;
-            lblContrasena.Font = new Font("Segoe UI", 9.5F, FontStyle.Regular);
+            lblContrasena.Font = new Font("Segoe UI", 9.5F);
             lblContrasena.ForeColor = Color.FromArgb(90, 105, 95);
             lblContrasena.Location = new Point(40, 170);
             lblContrasena.Name = "lblContrasena";
-            lblContrasena.Size = new Size(73, 17);
+            lblContrasena.Size = new Size(74, 17);
             lblContrasena.TabIndex = 3;
             lblContrasena.Text = "Contraseña";
             // 
@@ -149,16 +150,17 @@
             // 
             txtContrasena.Font = new Font("Segoe UI", 11F);
             txtContrasena.Location = new Point(40, 195);
+            txtContrasena.MaxLength = 100;
             txtContrasena.Name = "txtContrasena";
             txtContrasena.Size = new Size(360, 27);
             txtContrasena.TabIndex = 4;
-            txtContrasena.Text = "Admin123*";
             txtContrasena.UseSystemPasswordChar = true;
             // 
             // btnIngresar
             // 
             btnIngresar.BackColor = Color.FromArgb(35, 107, 78);
             btnIngresar.Cursor = Cursors.Hand;
+            btnIngresar.Enabled = false;
             btnIngresar.FlatAppearance.BorderSize = 0;
             btnIngresar.FlatStyle = FlatStyle.Flat;
             btnIngresar.Font = new Font("Segoe UI", 10.5F, FontStyle.Bold);
@@ -173,13 +175,29 @@
             // 
             // lblEstadoBd
             // 
-            lblEstadoBd.Font = new Font("Segoe UI", 8.5F, FontStyle.Regular);
+            lblEstadoBd.Font = new Font("Segoe UI", 8.5F);
             lblEstadoBd.ForeColor = Color.FromArgb(35, 107, 78);
             lblEstadoBd.Location = new Point(475, 495);
             lblEstadoBd.Name = "lblEstadoBd";
-            lblEstadoBd.Size = new Size(490, 50);
+            lblEstadoBd.Size = new Size(340, 50);
             lblEstadoBd.TabIndex = 2;
-            lblEstadoBd.Text = "Estado de conexión a Base de Datos";
+            lblEstadoBd.Text = "Verificando conexión con la base de datos...";
+            // 
+            // btnReintentar
+            // 
+            btnReintentar.BackColor = Color.White;
+            btnReintentar.Cursor = Cursors.Hand;
+            btnReintentar.FlatStyle = FlatStyle.Flat;
+            btnReintentar.Font = new Font("Segoe UI", 9F);
+            btnReintentar.ForeColor = Color.FromArgb(60, 75, 68);
+            btnReintentar.Location = new Point(825, 495);
+            btnReintentar.Name = "btnReintentar";
+            btnReintentar.Size = new Size(90, 30);
+            btnReintentar.TabIndex = 3;
+            btnReintentar.Text = "Reintentar";
+            btnReintentar.UseVisualStyleBackColor = false;
+            btnReintentar.Visible = false;
+            btnReintentar.Click += btnReintentar_Click;
             // 
             // FrmLogin
             // 
@@ -188,6 +206,7 @@
             AutoScaleMode = AutoScaleMode.Font;
             BackColor = Color.FromArgb(245, 243, 238);
             ClientSize = new Size(1008, 601);
+            Controls.Add(btnReintentar);
             Controls.Add(panelTarjeta);
             Controls.Add(lblEstadoBd);
             Controls.Add(panelIzquierdo);
@@ -196,7 +215,7 @@
             Name = "FrmLogin";
             StartPosition = FormStartPosition.CenterScreen;
             Text = "El Ahorrador - Gestión de inventarios y control de almacén";
-            Load += FrmLogin_Load;
+            Shown += FrmLogin_Shown;
             panelIzquierdo.ResumeLayout(false);
             panelIzquierdo.PerformLayout();
             panelTarjeta.ResumeLayout(false);
@@ -218,5 +237,6 @@
         private TextBox txtContrasena;
         private Button btnIngresar;
         private Label lblEstadoBd;
+        private Button btnReintentar;
     }
 }
