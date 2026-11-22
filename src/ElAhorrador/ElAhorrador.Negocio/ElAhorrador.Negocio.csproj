@@ -6,4 +6,10 @@
     <Nullable>enable</Nullable>
   </PropertyGroup>
 
+  <ItemGroup>
+    <ProjectReference Include="..\ElAhorrador.Datos\ElAhorrador.Datos.csproj" />
+    <ProjectReference Include="..\ElAhorrador.Entidades\ElAhorrador.Entidades.csproj" />
+    <ProjectReference Include="..\ElAhorrador.Seguridad\ElAhorrador.Seguridad.csproj" />
+  </ItemGroup>
+
 </Project>

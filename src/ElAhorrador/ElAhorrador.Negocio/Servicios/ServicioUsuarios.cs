@@ -1,63 +1,99 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Text;
-using ElAhorrador.Negocio.Contratos;
-using ElAhorrador.Negocio.Intercambio;
-using ElAhorrador.Negocio.Seguridad;
+using ElAhorrador.Datos.Contratos;
+using ElAhorrador.Datos.Infraestructura;
+using ElAhorrador.Entidades.Dominio;
+using ElAhorrador.Entidades.Intercambio;
+using ElAhorrador.Seguridad;
 
 namespace ElAhorrador.Negocio.Servicios
 {
-    public class ServicioUsuarios
+    public sealed class ServicioUsuarios
     {
-        private readonly IRepositorioUsuarios _repositorioUsuarios;
+        private readonly IRepositorioUsuarios _repositorio;
 
-        public ServicioUsuarios(IRepositorioUsuarios repositorioUsuarios)
+        public ServicioUsuarios(IRepositorioUsuarios repositorio)
         {
-            _repositorioUsuarios = repositorioUsuarios;
+            _repositorio = repositorio;
         }
 
         public ResultadoSesion IniciarSesion(string nombreUsuario, string contrasena)
         {
-            if (string.IsNullOrWhiteSpace(nombreUsuario) || string.IsNullOrWhiteSpace(contrasena))
+            if (string.IsNullOrWhiteSpace(nombreUsuario) || string.IsNullOrEmpty(contrasena))
             {
                 return new ResultadoSesion
                 {
                     Exito = false,
-                    Mensaje = "Complete el nombre de usuario y la contraseña."
+                    Mensaje = "Ingrese su nombre de usuario y contraseña."
                 };
             }
 
-            var usuario = _repositorioUsuarios.ObtenerPorNombre(nombreUsuario.Trim());
-            if (usuario == null || usuario.Contrasena != contrasena)
+            string usuarioLimpio = nombreUsuario.Trim();
+            if (usuarioLimpio.Length > 40)
             {
                 return new ResultadoSesion
                 {
                     Exito = false,
-                    Mensaje = "El usuario o la contraseña no son válidos."
+                    Mensaje = "El nombre de usuario supera la longitud máxima permitida."
                 };
             }
 
-            if (!usuario.ValidarEstado())
+            try
+            {
+                Usuario? usuario = _repositorio.ObtenerPorNombreUsuario(usuarioLimpio);
+                if (usuario == null)
+                {
+                    return new ResultadoSesion
+                    {
+                        Exito = false,
+                        Mensaje = "Usuario o contraseña incorrectos."
+                    };
+                }
+
+                if (!usuario.ValidarEstado())
+                {
+                    return new ResultadoSesion
+                    {
+                        Exito = false,
+                        Mensaje = "La cuenta de usuario se encuentra inactiva."
+                    };
+                }
+
+                bool valida = CriptografiaContrasena.Verificar(
+                    contrasena,
+                    usuario.ContrasenaHash,
+                    usuario.SalContrasena,
+                    usuario.Iteraciones);
+
+                // Limpia los bytes del hash y la sal en memoria tras la verificación.
+                Array.Clear(usuario.ContrasenaHash);
+                Array.Clear(usuario.SalContrasena);
+
+                if (!valida)
+                {
+                    return new ResultadoSesion
+                    {
+                        Exito = false,
+                        Mensaje = "Usuario o contraseña incorrectos."
+                    };
+                }
+
+                return new ResultadoSesion
+                {
+                    Exito = true,
+                    Usuario = usuario,
+                    Mensaje = $"Bienvenido, {usuario.NombreCompleto}."
+                };
+            }
+            catch (Exception ex)
             {
                 return new ResultadoSesion
                 {
                     Exito = false,
-                    Mensaje = "La cuenta de usuario se encuentra inactiva."
+                    Mensaje = ManejadorErroresSql.TraducirMensaje(ex, nameof(IniciarSesion))
                 };
             }
-
-            SesionActual.Iniciar(usuario);
-            return new ResultadoSesion
-            {
-                Exito = true,
-                Mensaje = "Sesión iniciada correctamente.",
-                Usuario = usuario
-            };
-        }
-
-        public void CerrarSesion()
-        {
-            SesionActual.Cerrar();
         }
     }
 }

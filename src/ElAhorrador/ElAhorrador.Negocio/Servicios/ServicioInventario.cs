@@ -1,207 +1,356 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.Text;
+using System.Globalization;
 using System.Linq;
-using ElAhorrador.Negocio.Contratos;
-using ElAhorrador.Negocio.Intercambio;
-using ElAhorrador.Negocio.Seguridad;
+using ElAhorrador.Datos.Contratos;
+using ElAhorrador.Entidades;
+using ElAhorrador.Entidades.Dominio;
+using ElAhorrador.Entidades.Intercambio;
+using ElAhorrador.Negocio.Rotacion;
+using ElAhorrador.Seguridad;
 
 namespace ElAhorrador.Negocio.Servicios
 {
-    public class ServicioInventario
+    public sealed class ServicioInventario
     {
         private readonly IRepositorioInventario _repositorioInventario;
         private readonly IRepositorioCatalogos _repositorioCatalogos;
+        private readonly ISelectorRotacion _selectorRotacion;
 
-        public ServicioInventario(IRepositorioInventario repositorioInventario, IRepositorioCatalogos repositorioCatalogos)
+        public ServicioInventario(
+            IRepositorioInventario repositorioInventario,
+            IRepositorioCatalogos repositorioCatalogos,
+            ISelectorRotacion selectorRotacion)
         {
             _repositorioInventario = repositorioInventario;
             _repositorioCatalogos = repositorioCatalogos;
+            _selectorRotacion = selectorRotacion;
         }
 
-        public int ObtenerSiguienteConfirmacion()
+        public int ObtenerSiguienteConfirmacionEntrada(Sesion sesion)
         {
-            var usuario = SesionActual.UsuarioActivo;
-            if (usuario == null)
-            {
-                return 1;
-            }
-            return _repositorioInventario.SiguienteNumeroConfirmacionEntrada(usuario.IdUsuario);
+            ValidarSesionOperativa(sesion);
+            return _repositorioInventario.SiguienteNumeroConfirmacionEntrada(sesion.IdUsuario);
         }
 
-        public DetalleEntradaCalculado PrecalcularDetalle(decimal esperada, decimal recibida, decimal aceptada)
+        public ResultadoRegistro RegistrarEntrada(Sesion sesion, ComandoEntrada comando)
         {
-            decimal faltante = Math.Max(esperada - recibida, 0m);
-            decimal noAceptada = Math.Max(recibida - aceptada, 0m);
-            return new DetalleEntradaCalculado
+            if (sesion == null || !sesion.TienePermisoOperativo())
             {
-                CantidadFaltante = faltante,
-                CantidadNoAceptada = noAceptada,
-                ResultadoVerificacion = (faltante > 0m || noAceptada > 0m) ? "CON_INCIDENCIA" : "CONFORME"
-            };
-        }
-
-        public ResultadoRegistro RegistrarEntrada(ComandoEntrada comando)
-        {
-            var usuario = SesionActual.UsuarioActivo;
-            if (usuario == null || !usuario.ValidarEstado())
-            {
-                return new ResultadoRegistro { Exito = false, Mensaje = "Debe iniciar sesión para registrar una entrada." };
+                return ResultadoRegistro.Fallo("Se requiere una sesión activa para registrar entradas.");
             }
 
-            if (comando.Tipo == "COMPRA_PROVEEDOR")
+            if (comando == null)
             {
-                if (string.IsNullOrWhiteSpace(comando.Proveedor))
+                return ResultadoRegistro.Fallo("Ingrese los datos de la recepción.");
+            }
+
+            if (comando.NumeroConfirmacion <= 0)
+            {
+                return ResultadoRegistro.Fallo("El número de confirmación de entrada no es válido.");
+            }
+
+            string conductor = comando.Conductor?.Trim() ?? string.Empty;
+            string placa = comando.Placa?.Trim() ?? string.Empty;
+
+            if (string.IsNullOrEmpty(conductor) || string.IsNullOrEmpty(placa))
+            {
+                return ResultadoRegistro.Fallo("Complete los datos obligatorios de conductor y placa del vehículo.");
+            }
+
+            if (conductor.Length > 120) return ResultadoRegistro.Fallo("El nombre del conductor no puede superar los 120 caracteres.");
+            if (placa.Length > 15) return ResultadoRegistro.Fallo("La placa del vehículo no puede superar los 15 caracteres.");
+            if (!string.IsNullOrWhiteSpace(comando.Observaciones) && comando.Observaciones.Trim().Length > 300)
+            {
+                return ResultadoRegistro.Fallo("Las observaciones generales no pueden superar los 300 caracteres.");
+            }
+
+            if (comando.Tipo == TipoEntrada.CompraProveedor)
+            {
+                string proveedor = comando.NombreProveedor?.Trim() ?? string.Empty;
+                if (string.IsNullOrEmpty(proveedor))
                 {
-                    return new ResultadoRegistro { Exito = false, Mensaje = "Ingrese el nombre del proveedor de origen." };
+                    return ResultadoRegistro.Fallo("Ingrese o seleccione el proveedor de origen.");
                 }
+
+                if (proveedor.Length > 120)
+                {
+                    return ResultadoRegistro.Fallo("El nombre del proveedor no puede superar los 120 caracteres.");
+                }
+
                 comando.IdLocalOrigen = null;
-            }
-            else if (comando.Tipo == "DEVOLUCION_LOCAL")
-            {
-                if (!comando.IdLocalOrigen.HasValue || comando.IdLocalOrigen.Value < 1 || comando.IdLocalOrigen.Value > 6)
-                {
-                    return new ResultadoRegistro { Exito = false, Mensaje = "Seleccione el local de origen de la devolución." };
-                }
-                comando.Proveedor = null;
             }
             else
             {
-                return new ResultadoRegistro { Exito = false, Mensaje = "Seleccione un tipo de entrada válido." };
-            }
-
-            if (string.IsNullOrWhiteSpace(comando.Conductor) || string.IsNullOrWhiteSpace(comando.Placa))
-            {
-                return new ResultadoRegistro { Exito = false, Mensaje = "Complete los datos del conductor y la placa del vehículo." };
-            }
-
-            if (comando.CantidadEsperada <= 0m || comando.CantidadRecibida <= 0m)
-            {
-                return new ResultadoRegistro { Exito = false, Mensaje = "Las cantidades esperada y recibida deben ser mayores a cero." };
-            }
-
-            if (comando.CantidadAceptada < 0m || comando.CantidadAceptada > comando.CantidadRecibida)
-            {
-                return new ResultadoRegistro { Exito = false, Mensaje = "La cantidad aceptada debe estar entre cero y la cantidad recibida." };
-            }
-
-            var producto = _repositorioCatalogos.ListarProductos().FirstOrDefault(p => p.IdProducto == comando.IdProducto);
-            if (producto == null || !producto.Estado)
-            {
-                return new ResultadoRegistro { Exito = false, Mensaje = "Seleccione un producto activo." };
-            }
-
-            var unidad = _repositorioCatalogos.ListarUnidadesStockActivas().FirstOrDefault(u => u.IdUnidadMedida == comando.IdUnidadMedida);
-            if (unidad == null)
-            {
-                return new ResultadoRegistro { Exito = false, Mensaje = "Seleccione una unidad de control de stock activa." };
-            }
-
-            if (unidad.DecimalesPermitidos == 0)
-            {
-                if (comando.CantidadEsperada % 1 != 0 || comando.CantidadRecibida % 1 != 0 || comando.CantidadAceptada % 1 != 0)
+                if (!comando.IdLocalOrigen.HasValue || comando.IdLocalOrigen.Value <= 0)
                 {
-                    return new ResultadoRegistro
-                    {
-                        Exito = false,
-                        Mensaje = $"La unidad '{unidad.Simbolo}' solo admite cantidades enteras sin decimales."
-                    };
+                    return ResultadoRegistro.Fallo("Seleccione el local de origen de la devolución.");
+                }
+
+                comando.NombreProveedor = null;
+            }
+
+            if (comando.Detalles == null || comando.Detalles.Count == 0)
+            {
+                return ResultadoRegistro.Fallo("Agregue al menos un renglón de mercadería antes de confirmar.");
+            }
+
+            var renglonesUsados = new HashSet<int>();
+            foreach (DetalleEntrada detalle in comando.Detalles)
+            {
+                if (detalle.Renglon <= 0 || !renglonesUsados.Add(detalle.Renglon))
+                {
+                    return ResultadoRegistro.Fallo("Los números de renglón del detalle deben ser positivos y únicos.");
+                }
+
+                if (detalle.IdExistencia <= 0)
+                {
+                    return ResultadoRegistro.Fallo($"Renglón {detalle.Renglon}: seleccione una existencia asociada válida.");
+                }
+
+                var validacionCant = detalle.ValidarCantidades(detalle.DecimalesPermitidos);
+                if (!validacionCant.EsValido)
+                {
+                    return ResultadoRegistro.Fallo($"Renglón {detalle.Renglon}: {validacionCant.MensajeError}");
+                }
+
+                if (!string.IsNullOrWhiteSpace(detalle.Lote) && detalle.Lote.Trim().Length > 60)
+                {
+                    return ResultadoRegistro.Fallo($"Renglón {detalle.Renglon}: el lote no puede superar los 60 caracteres.");
+                }
+
+                if (!string.IsNullOrWhiteSpace(detalle.ObservacionIncidencia) && detalle.ObservacionIncidencia.Trim().Length > 300)
+                {
+                    return ResultadoRegistro.Fallo($"Renglón {detalle.Renglon}: la observación no puede superar los 300 caracteres.");
+                }
+
+                if (detalle.CantidadAceptada > 0m &&
+                    detalle.VencimientoComprobado &&
+                    detalle.Vencimiento.HasValue &&
+                    detalle.Vencimiento.Value < comando.FechaCorte)
+                {
+                    return ResultadoRegistro.Fallo(
+                        $"Renglón {detalle.Renglon}: no se permite aceptar mercadería vencida. Registre cantidad aceptada en 0 y documente la incidencia.");
                 }
             }
 
-            var ubicacion = _repositorioCatalogos.ListarUbicacionesActivas().FirstOrDefault(u => u.IdUbicacion == comando.IdUbicacion);
-            if (ubicacion == null)
+            return _repositorioInventario.RegistrarEntradaAtomica(sesion.IdUsuario, comando);
+        }
+
+        public List<FilaStock> ConsultarExistencias(Sesion sesion, FiltroStock filtro)
+        {
+            ValidarSesionOperativa(sesion);
+            return _repositorioInventario.ConsultarExistencias(filtro ?? new FiltroStock());
+        }
+
+        public List<FilaGrupoStock> ConsultarGrupos(
+            Sesion sesion,
+            int idExistencia,
+            DateOnly fechaCorte,
+            bool soloConSaldo = false)
+        {
+            ValidarSesionOperativa(sesion);
+            if (idExistencia <= 0)
             {
-                return new ResultadoRegistro { Exito = false, Mensaje = "Seleccione una ubicación activa." };
+                return new List<FilaGrupoStock>();
             }
 
-            if (!string.Equals(producto.ConservacionRequerida, ubicacion.TipoConservacion, StringComparison.OrdinalIgnoreCase))
+            return _repositorioInventario.ConsultarGrupos(idExistencia, fechaCorte, soloConSaldo);
+        }
+
+        public ResultadoEquivalencia CalcularEquivalenciaInformativa(
+            Sesion sesion,
+            SolicitudEquivalencia solicitud)
+        {
+            if (sesion == null || !sesion.TienePermisoOperativo())
             {
-                return new ResultadoRegistro
+                return new ResultadoEquivalencia
                 {
                     Exito = false,
-                    Mensaje = $"El producto '{producto.Nombre}' requiere conservación {producto.ConservacionRequerida} y la ubicación {ubicacion.Codigo} es {ubicacion.TipoConservacion}."
+                    Mensaje = "Se requiere una sesión activa para consultar equivalencias."
                 };
             }
 
-            bool prodLimpieza = producto.Clasificacion == "LIMPIEZA_HOGAR";
-            bool zonaLimpieza = ubicacion.ClasificacionZona == "LIMPIEZA_HOGAR";
-            if (prodLimpieza != zonaLimpieza)
+            if (solicitud == null || solicitud.Cantidad < 0m)
             {
-                return new ResultadoRegistro
+                return new ResultadoEquivalencia
                 {
                     Exito = false,
-                    Mensaje = "Los productos de limpieza deben almacenarse separados de alimentos e higiene personal."
+                    Mensaje = "Ingrese una cantidad mayor o igual a cero."
                 };
             }
 
-            var calculo = PrecalcularDetalle(comando.CantidadEsperada, comando.CantidadRecibida, comando.CantidadAceptada);
+            List<UnidadMedida> unidades = _repositorioCatalogos.ListarUnidadesMedida(true);
+            UnidadMedida? origen = null;
+            UnidadMedida? destino = null;
 
-            if (comando.CantidadAceptada > 0m)
+            foreach (UnidadMedida unidad in unidades)
             {
-                if (producto.ControlLote)
+                if (unidad.IdUnidadMedida == solicitud.IdUnidadOrigen)
                 {
-                    if (string.IsNullOrWhiteSpace(comando.Lote))
-                    {
-                        calculo.LoteFinal = $"INT-{DateTime.Now:yyyyMMdd}-{comando.NumeroConfirmacion:D2}";
-                        calculo.OrigenLote = "INTERNO";
-                    }
-                    else
-                    {
-                        calculo.LoteFinal = comando.Lote.Trim().ToUpperInvariant();
-                        calculo.OrigenLote = "FABRICANTE";
-                    }
-                }
-                else if (!string.IsNullOrWhiteSpace(comando.Lote))
-                {
-                    calculo.LoteFinal = comando.Lote.Trim().ToUpperInvariant();
-                    calculo.OrigenLote = "FABRICANTE";
+                    origen = unidad;
                 }
 
-                if (producto.ControlVencimiento)
+                if (unidad.IdUnidadMedida == solicitud.IdUnidadDestino)
                 {
-                    if (comando.VencimientoComprobado)
-                    {
-                        if (!comando.Vencimiento.HasValue)
-                        {
-                            return new ResultadoRegistro { Exito = false, Mensaje = "Ingrese la fecha de vencimiento comprobada." };
-                        }
-
-                        if (comando.Vencimiento.Value < DateOnly.FromDateTime(DateTime.Today))
-                        {
-                            return new ResultadoRegistro
-                            {
-                                Exito = false,
-                                Mensaje = "No se permite aceptar mercadería vencida. Indique cantidad aceptada igual a cero para registrar el rechazo."
-                            };
-                        }
-
-                        calculo.VencimientoFinal = comando.Vencimiento.Value;
-                        calculo.EstadoVerificacionVencimiento = "VERIFICADO";
-                    }
-                    else
-                    {
-                        calculo.VencimientoFinal = null;
-                        calculo.EstadoVerificacionVencimiento = "PENDIENTE";
-                    }
-                }
-                else
-                {
-                    calculo.VencimientoFinal = null;
-                    calculo.EstadoVerificacionVencimiento = "NO_REQUERIDO";
+                    destino = unidad;
                 }
             }
 
-            return _repositorioInventario.RegistrarEntradaAtomica(usuario.IdUsuario, comando, calculo);
+            if (origen == null || destino == null)
+            {
+                return new ResultadoEquivalencia
+                {
+                    Exito = false,
+                    Mensaje = "Seleccione unidades de medida activas válidas."
+                };
+            }
+
+            if (!origen.AdmiteEquivalencia || !destino.AdmiteEquivalencia)
+            {
+                return new ResultadoEquivalencia
+                {
+                    Exito = false,
+                    Mensaje = "Las equivalencias informativas solo aplican entre unidades de masa o de volumen (no sobre unidades enteras ni presentaciones)."
+                };
+            }
+
+            if (origen.Dimension != destino.Dimension)
+            {
+                return new ResultadoEquivalencia
+                {
+                    Exito = false,
+                    Mensaje = $"No se puede convertir entre dimensiones incompatibles ({origen.Dimension} y {destino.Dimension})."
+                };
+            }
+
+            decimal enUnidadBase = solicitud.Cantidad * origen.FactorBase!.Value;
+            decimal convertida = decimal.Round(enUnidadBase / destino.FactorBase!.Value, 6);
+
+            string origTxt = solicitud.Cantidad.ToString("0.###");
+            string destTxt = convertida.ToString("0.######");
+
+            return new ResultadoEquivalencia
+            {
+                Exito = true,
+                CantidadOrigen = solicitud.Cantidad,
+                SimboloOrigen = origen.Simbolo,
+                CantidadConvertida = convertida,
+                SimboloDestino = destino.Simbolo,
+                Mensaje = $"Equivalencia informativa: {origTxt} {origen.Simbolo} = {destTxt} {destino.Simbolo} (no modifica el stock registrado)."
+            };
         }
 
-        public List<FilaStock> ConsultarStock(FiltroStock filtro)
+        public int ObtenerSiguienteConfirmacionSalida(Sesion sesion)
         {
-            return _repositorioInventario.LeerStock(filtro);
+            ValidarSesionOperativa(sesion);
+            return _repositorioInventario.SiguienteNumeroConfirmacionSalida(sesion.IdUsuario);
         }
 
-        public List<FilaGrupoStock> ConsultarGrupos(int idProducto, int idUnidadMedida, int idUbicacion)
+        public PropuestaSalida PrepararSalida(
+            Sesion sesion,
+            int idExistencia,
+            decimal cantidadSolicitada,
+            DateOnly fechaCorte)
         {
-            return _repositorioInventario.LeerGruposPorExistencia(idProducto, idUnidadMedida, idUbicacion);
+            if (sesion == null || !sesion.TienePermisoOperativo())
+            {
+                return new PropuestaSalida
+                {
+                    Exito = false,
+                    Mensaje = "Se requiere una sesión activa para preparar salidas."
+                };
+            }
+
+            List<GrupoExistencia> grupos = _repositorioInventario.LeerGruposElegiblesSalida(idExistencia, fechaCorte);
+            return _selectorRotacion.SeleccionarGrupos(idExistencia, cantidadSolicitada, grupos, fechaCorte);
+        }
+
+        public ResultadoRegistro ConfirmarSalida(Sesion sesion, ComandoSalida comando)
+        {
+            if (sesion == null || !sesion.TienePermisoOperativo())
+            {
+                return ResultadoRegistro.Fallo("Se requiere una sesión activa para confirmar salidas.");
+            }
+
+            if (comando == null)
+            {
+                return ResultadoRegistro.Fallo("Ingrese los datos de la salida.");
+            }
+
+            if (comando.NumeroConfirmacion <= 0)
+            {
+                return ResultadoRegistro.Fallo("El número de confirmación de salida no es válido.");
+            }
+
+            if (comando.IdLocalDestino <= 0)
+            {
+                return ResultadoRegistro.Fallo("Seleccione un local de destino activo.");
+            }
+
+            string responsable = comando.ResponsableRecepcion?.Trim() ?? string.Empty;
+            string conductor = comando.Conductor?.Trim() ?? string.Empty;
+            string placa = comando.Placa?.Trim() ?? string.Empty;
+
+            if (string.IsNullOrEmpty(responsable) || string.IsNullOrEmpty(conductor) || string.IsNullOrEmpty(placa))
+            {
+                return ResultadoRegistro.Fallo("Complete responsable de recepción, conductor y placa del vehículo.");
+            }
+
+            if (responsable.Length > 120) return ResultadoRegistro.Fallo("El responsable de recepción no puede superar los 120 caracteres.");
+            if (conductor.Length > 120) return ResultadoRegistro.Fallo("El nombre del conductor no puede superar los 120 caracteres.");
+            if (placa.Length > 15) return ResultadoRegistro.Fallo("La placa del vehículo no puede superar los 15 caracteres.");
+
+            if (comando.Detalles == null || comando.Detalles.Count == 0 ||
+                comando.Asignaciones == null || comando.Asignaciones.Count == 0)
+            {
+                return ResultadoRegistro.Fallo("Agregue al menos un ítem con su propuesta FEFO/FIFO antes de confirmar.");
+            }
+
+            var existenciasVistas = new HashSet<int>();
+            foreach (ItemDetalleSalida item in comando.Detalles)
+            {
+                if (item.IdExistencia <= 0 || !existenciasVistas.Add(item.IdExistencia))
+                {
+                    return ResultadoRegistro.Fallo("Cada combinación producto, unidad y ubicación solo puede aparecer una vez en la salida.");
+                }
+
+                if (item.CantidadEntregada <= 0m)
+                {
+                    return ResultadoRegistro.Fallo("Todas las cantidades entregadas deben ser mayores a cero.");
+                }
+
+                if (!UnidadMedida.EsPrecisionValida(item.CantidadEntregada, item.DecimalesPermitidos))
+                {
+                    return ResultadoRegistro.Fallo($"La cantidad del producto '{item.DescripcionProducto}' no respeta los decimales permitidos de su unidad.");
+                }
+
+                decimal asignadoExistencia = 0m;
+                foreach (AsignacionGrupoSalida asignacion in comando.Asignaciones)
+                {
+                    if (asignacion.IdExistencia == item.IdExistencia)
+                    {
+                        asignadoExistencia += asignacion.CantidadAsignada;
+                    }
+                }
+
+                if (asignadoExistencia != item.CantidadEntregada)
+                {
+                    return ResultadoRegistro.Fallo(
+                        $"La suma de grupos asignados no coincide con la cantidad entregada para '{item.DescripcionProducto}'. Genere la propuesta nuevamente.");
+                }
+            }
+
+            return _repositorioInventario.ConfirmarSalidaAtomica(sesion.IdUsuario, comando);
+        }
+
+        private static void ValidarSesionOperativa(Sesion sesion)
+        {
+            if (sesion == null || !sesion.TienePermisoOperativo())
+            {
+                throw new InvalidOperationException("Se requiere una sesión activa para realizar esta operación.");
+            }
         }
     }
 }
