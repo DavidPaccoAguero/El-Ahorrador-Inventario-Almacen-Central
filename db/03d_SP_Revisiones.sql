@@ -1,6 +1,3 @@
-USE ElAhorrador;
-GO
-
 SET ANSI_NULLS ON;
 SET QUOTED_IDENTIFIER ON;
 GO
@@ -38,9 +35,11 @@ BEGIN
     SET NOCOUNT ON;
     SET XACT_ABORT ON;
 
+    SET @FechaCorte = CONVERT(DATE,GETDATE());
+    SET @IdOperacionGenerado = NULL;
     SET @YaRegistrada = 0;
 
-    DECLARE @Ahora         DATETIME2(0)  = SYSDATETIME();
+    DECLARE @Ahora         DATETIME  = GETDATE();
     DECLARE @RefNorm       NVARCHAR(80)  = REPLACE(REPLACE(UPPER(LTRIM(RTRIM(ISNULL(@ReferenciaOrigen, N'')))), N' ', N''), N'-', N'');
     DECLARE @MotivoLimpio  NVARCHAR(300) = LTRIM(RTRIM(ISNULL(@Motivo, N'')));
     DECLARE @DecPermitidos TINYINT;
@@ -144,7 +143,7 @@ BEGIN
                     FROM dbo.OperacionesRevisables WITH (UPDLOCK, HOLDLOCK)
                     WHERE LoteNuevoGrupo LIKE @PrefAj + N'%'
                 );
-                SET @LoteFinal  = @PrefAj + RIGHT(N'00' + CAST(@SeqAj AS NVARCHAR(10)), 2);
+                SET @LoteFinal  = @PrefAj + RIGHT(N'00' + CAST(@SeqAj AS NVARCHAR(10)), IIF(LEN(@SeqAj)>2,LEN(@SeqAj),2));
                 SET @OrigenLote = 'INTERNO';
             END
 
@@ -186,7 +185,7 @@ BEGIN
 
         SET @IdOperacionGenerado = SCOPE_IDENTITY();
 
-        DECLARE @CodAj NVARCHAR(15) = N'AJ-' + RIGHT(N'00000' + CAST(@IdOperacionGenerado AS NVARCHAR(10)), 5);
+        DECLARE @CodAj NVARCHAR(15) = N'AJ-' + RIGHT(N'00000' + CAST(@IdOperacionGenerado AS NVARCHAR(10)), IIF(LEN(@IdOperacionGenerado)>5,LEN(@IdOperacionGenerado),5));
 
         INSERT INTO dbo.HistorialOperaciones (TipoOperacion, FechaHora, IdUsuario, Resumen, IdOperacion)
         VALUES (
@@ -222,9 +221,10 @@ BEGIN
     SET NOCOUNT ON;
     SET XACT_ABORT ON;
 
+    SET @IdOperacionGenerado = NULL;
     SET @YaRegistrada = 0;
 
-    DECLARE @Ahora         DATETIME2(0)  = SYSDATETIME();
+    DECLARE @Ahora         DATETIME  = GETDATE();
     DECLARE @RefNorm       NVARCHAR(80)  = REPLACE(REPLACE(UPPER(LTRIM(RTRIM(ISNULL(@ReferenciaOrigen, N'')))), N' ', N''), N'-', N'');
     DECLARE @TipoLimpio    NVARCHAR(80)  = LTRIM(RTRIM(ISNULL(@TipoPerdida, N'')));
     DECLARE @MotivoLimpio  NVARCHAR(300) = NULLIF(LTRIM(RTRIM(ISNULL(@Motivo, N''))), N'');
@@ -309,7 +309,7 @@ BEGIN
 
         SET @IdOperacionGenerado = SCOPE_IDENTITY();
 
-        DECLARE @CodPe NVARCHAR(15) = N'PE-' + RIGHT(N'00000' + CAST(@IdOperacionGenerado AS NVARCHAR(10)), 5);
+        DECLARE @CodPe NVARCHAR(15) = N'PE-' + RIGHT(N'00000' + CAST(@IdOperacionGenerado AS NVARCHAR(10)), IIF(LEN(@IdOperacionGenerado)>5,LEN(@IdOperacionGenerado),5));
 
         INSERT INTO dbo.HistorialOperaciones (TipoOperacion, FechaHora, IdUsuario, Resumen, IdOperacion)
         VALUES (

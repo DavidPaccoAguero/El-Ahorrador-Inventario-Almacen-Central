@@ -1,6 +1,3 @@
-USE ElAhorrador;
-GO
-
 SET NOCOUNT ON;
 GO
 

@@ -1,6 +1,3 @@
-USE ElAhorrador;
-GO
-
 SET ANSI_NULLS ON;
 SET QUOTED_IDENTIFIER ON;
 GO
@@ -49,9 +46,11 @@ BEGIN
     SET NOCOUNT ON;
     SET XACT_ABORT ON;
 
+    SET @FechaCorte = CONVERT(DATE,GETDATE());
+    SET @IdEntradaGenerado = NULL;
     SET @YaRegistrada = 0;
 
-    DECLARE @Ahora            DATETIME2(0)  = SYSDATETIME();
+    DECLARE @Ahora            DATETIME  = GETDATE();
     DECLARE @ConductorLimpio  NVARCHAR(120) = LTRIM(RTRIM(ISNULL(@Conductor, N'')));
     DECLARE @PlacaLimpia      NVARCHAR(15)  = UPPER(LTRIM(RTRIM(ISNULL(@Placa, N''))));
     DECLARE @ObsLimpia        NVARCHAR(300) = NULLIF(LTRIM(RTRIM(ISNULL(@Observaciones, N''))), N'');
@@ -161,10 +160,10 @@ BEGIN
             @VencFinal        DATE,
             @EstadoVerifFinal VARCHAR(15),
             @IdUsuVerifFinal  INT,
-            @FechaVerifFinal  DATETIME2(0),
+            @FechaVerifFinal  DATETIME,
             @ObsVerifFinal    NVARCHAR(300),
             @IdIncidencia     INT,
-            @TotalAceptado    DECIMAL(18,3) = 0,
+            @RenglonesConAceptacion INT = 0,
             @TotalRenglones   INT           = 0;
 
         DECLARE curDetalles CURSOR LOCAL FAST_FORWARD FOR
@@ -183,8 +182,8 @@ BEGIN
         BEGIN
             SET @TotalRenglones += 1;
 
-            IF @CantEsperada <= 0 OR @CantRecibida <= 0
-                THROW 50019, N'Las cantidades esperada y recibida deben ser mayores a cero.', 1;
+            IF @CantEsperada <= 0 OR @CantRecibida < 0
+                THROW 50019, N'La cantidad esperada debe ser positiva y la recibida no puede ser negativa.', 1;
 
             IF @CantAceptada < 0 OR @CantAceptada > @CantRecibida
                 THROW 50020, N'La cantidad aceptada debe estar entre cero y la cantidad recibida.', 1;
@@ -194,22 +193,10 @@ BEGIN
                 @DecPermitidos = um.DecimalesPermitidos,
                 @CtrlLote      = p.ControlLote,
                 @CtrlVenc      = p.ControlVencimiento
-            FROM dbo.Existencias e
-            INNER JOIN dbo.Productos p          ON p.IdProducto          = e.IdProducto
-            INNER JOIN dbo.Categorias cat       ON cat.IdCategoria       = p.IdCategoria
-            INNER JOIN dbo.Clasificaciones clp  ON clp.IdClasificacion   = cat.IdClasificacion
-            INNER JOIN dbo.UnidadesMedida um    ON um.IdUnidadMedida     = e.IdUnidadMedida
-            INNER JOIN dbo.Ubicaciones ub       ON ub.IdUbicacion        = e.IdUbicacion
-            INNER JOIN dbo.Zonas z              ON z.IdZona              = ub.IdZona
-            INNER JOIN dbo.ZonasConservacion zc ON zc.IdZona             = ub.IdZona AND zc.IdTipoConservacion = ub.IdTipoConservacion
-            INNER JOIN dbo.Clasificaciones clz  ON clz.IdClasificacion   = z.IdClasificacion
-            WHERE e.IdExistencia = @IdExistencia
-              AND e.Estado = 1 AND p.Estado = 1 AND cat.Estado = 1
-              AND um.Estado = 1 AND um.HabilitadaControlStock = 1
-              AND ub.Estado = 1 AND z.Estado = 1 AND zc.Estado = 1
-              AND p.IdTipoConservacion = ub.IdTipoConservacion
-              AND clp.RequiereAislamiento = clz.RequiereAislamiento
-              AND clp.IdClasificacion = clz.IdClasificacion;
+            FROM dbo.vw_ExistenciasActivas e
+            JOIN dbo.Productos p ON p.IdProducto=e.IdProducto
+            JOIN dbo.UnidadesMedida um ON um.IdUnidadMedida=e.IdUnidadMedida
+            WHERE e.IdExistencia=@IdExistencia;
 
             IF @DecPermitidos IS NULL
                 THROW 50021, N'Una combinación producto, unidad y ubicación del detalle no está asociada, activa o compatible.', 1;
@@ -242,7 +229,7 @@ BEGIN
 
             IF @CantAceptada > 0
             BEGIN
-                SET @TotalAceptado += @CantAceptada;
+                SET @RenglonesConAceptacion += 1;
 
                 SET @LoteEntrada = NULLIF(UPPER(LTRIM(RTRIM(ISNULL(@LoteEntrada, N'')))), N'');
                 IF @LoteEntrada IS NOT NULL
@@ -253,7 +240,7 @@ BEGIN
                 ELSE IF @CtrlLote = 1
                 BEGIN
                     SET @SecLoteDia     += 1;
-                    SET @LoteFinal       = @PrefijoDia + RIGHT(N'00' + CAST(@SecLoteDia AS NVARCHAR(10)), 2);
+                    SET @LoteFinal       = @PrefijoDia + RIGHT(N'00' + CAST(@SecLoteDia AS NVARCHAR(10)), IIF(LEN(@SecLoteDia)>2,LEN(@SecLoteDia),2));
                     SET @OrigenLoteFinal = 'INTERNO';
                 END
                 ELSE
@@ -325,7 +312,7 @@ BEGIN
                 INSERT INTO dbo.HistorialOperaciones (TipoOperacion, FechaHora, IdUsuario, Resumen, IdIncidencia)
                 VALUES (
                     'INCIDENCIA', @Ahora, @IdUsuarioRegistro,
-                    CONCAT(N'Incidencia IN-', RIGHT(N'00000' + CAST(@IdIncidencia AS NVARCHAR(10)), 5),
+                    CONCAT(N'Incidencia IN-', RIGHT(N'00000' + CAST(@IdIncidencia AS NVARCHAR(10)), IIF(LEN(@IdIncidencia)>5,LEN(@IdIncidencia),5)),
                            N': faltante de ', CAST(@CantFaltante AS NVARCHAR(30)), N' en renglón ', @Renglon, N'.'),
                     @IdIncidencia
                 );
@@ -346,7 +333,7 @@ BEGIN
                 INSERT INTO dbo.HistorialOperaciones (TipoOperacion, FechaHora, IdUsuario, Resumen, IdIncidencia)
                 VALUES (
                     'INCIDENCIA', @Ahora, @IdUsuarioRegistro,
-                    CONCAT(N'Incidencia IN-', RIGHT(N'00000' + CAST(@IdIncidencia AS NVARCHAR(10)), 5),
+                    CONCAT(N'Incidencia IN-', RIGHT(N'00000' + CAST(@IdIncidencia AS NVARCHAR(10)), IIF(LEN(@IdIncidencia)>5,LEN(@IdIncidencia),5)),
                            N': no aceptado de ', CAST(@CantNoAceptada AS NVARCHAR(30)), N' en renglón ', @Renglon, N'.'),
                     @IdIncidencia
                 );
@@ -365,7 +352,7 @@ BEGIN
                 INSERT INTO dbo.HistorialOperaciones (TipoOperacion, FechaHora, IdUsuario, Resumen, IdIncidencia)
                 VALUES (
                     'INCIDENCIA', @Ahora, @IdUsuarioRegistro,
-                    CONCAT(N'Observación IN-', RIGHT(N'00000' + CAST(@IdIncidencia AS NVARCHAR(10)), 5),
+                    CONCAT(N'Observación IN-', RIGHT(N'00000' + CAST(@IdIncidencia AS NVARCHAR(10)), IIF(LEN(@IdIncidencia)>5,LEN(@IdIncidencia),5)),
                            N' en renglón ', @Renglon, N': ', LEFT(@ObsIncLimpia, 250)),
                     @IdIncidencia
                 );
@@ -379,9 +366,9 @@ BEGIN
         CLOSE curDetalles;
         DEALLOCATE curDetalles;
 
-        DECLARE @CodEntrada NVARCHAR(15) = N'EN-' + RIGHT(N'00000' + CAST(@IdEntradaGenerado AS NVARCHAR(10)), 5);
+        DECLARE @CodEntrada NVARCHAR(15) = N'EN-' + RIGHT(N'00000' + CAST(@IdEntradaGenerado AS NVARCHAR(10)), IIF(LEN(@IdEntradaGenerado)>5,LEN(@IdEntradaGenerado),5));
         DECLARE @ResumenEntrada NVARCHAR(400) = CASE
-            WHEN @TotalAceptado > 0 THEN CONCAT(N'Entrada ', @CodEntrada, N' registrada (', @TotalRenglones, N' renglón/es, ', CAST(@TotalAceptado AS NVARCHAR(30)), N' aceptadas).')
+            WHEN @RenglonesConAceptacion > 0 THEN CONCAT(N'Entrada ', @CodEntrada, N' registrada. Renglones con aceptación: ', @RenglonesConAceptacion, N' de ', @TotalRenglones, N'.')
             ELSE CONCAT(N'Recepción ', @CodEntrada, N' sin aceptación (', @TotalRenglones, N' renglón/es, 0 aceptadas).')
         END;
 
@@ -393,7 +380,7 @@ BEGIN
     BEGIN CATCH
         IF CURSOR_STATUS('local', 'curDetalles') >= -1
         BEGIN
-            CLOSE curDetalles;
+            IF CURSOR_STATUS('local', 'curDetalles') >= 0 CLOSE curDetalles;
             DEALLOCATE curDetalles;
         END
         IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION;
@@ -412,13 +399,14 @@ AS
 BEGIN
     SET NOCOUNT ON;
 
-    SET @FechaCorte   = ISNULL(@FechaCorte, CAST(SYSDATETIME() AS DATE));
+    SET @FechaCorte   = ISNULL(@FechaCorte, CAST(GETDATE() AS DATE));
     SET @Pagina       = CASE WHEN @Pagina < 1 THEN 1 ELSE @Pagina END;
     SET @TamanoPagina = CASE WHEN @TamanoPagina < 1 OR @TamanoPagina > 500 THEN 100 ELSE @TamanoPagina END;
 
-    DECLARE @Offset INT = (@Pagina - 1) * @TamanoPagina;
+    DECLARE @Offset BIGINT = (CONVERT(BIGINT,@Pagina) - 1) * @TamanoPagina;
 
     SELECT
+        COUNT(*) OVER() AS TotalFilas,
         e.IdExistencia,
         e.IdProducto,
         p.Codigo                         AS CodigoProducto,
@@ -431,14 +419,10 @@ BEGIN
         e.IdUbicacion,
         ub.Codigo                        AS CodigoUbicacion,
         ub.Nombre                        AS NombreUbicacion,
-        ISNULL(SUM(g.CantidadRegistrada), CAST(0 AS DECIMAL(18,3))) AS Registrada,
+        ISNULL(SUM(ISNULL(g.CantidadRegistrada,0)), CAST(0 AS DECIMAL(18,3))) AS Registrada,
         ISNULL(SUM(
             CASE
-                WHEN g.IdGrupo IS NOT NULL
-                 AND g.CantidadRegistrada > 0
-                 AND g.EstadoVerificacionVencimiento <> 'PENDIENTE'
-                 AND (g.Vencimiento IS NULL OR g.Vencimiento >= @FechaCorte)
-                 AND rev.IdGrupoAfectado IS NULL
+                WHEN despacho.HabilitadoParaSalida=1
                 THEN g.CantidadRegistrada
                 ELSE 0
             END
@@ -448,12 +432,8 @@ BEGIN
     INNER JOIN dbo.UnidadesMedida um   ON um.IdUnidadMedida = e.IdUnidadMedida
     INNER JOIN dbo.Ubicaciones ub      ON ub.IdUbicacion    = e.IdUbicacion
     LEFT  JOIN dbo.GruposExistencia g  ON g.IdExistencia    = e.IdExistencia
-    LEFT  JOIN (
-        SELECT DISTINCT IdGrupoAfectado
-        FROM dbo.OperacionesRevisables
-        WHERE Estado = 'PENDIENTE' AND IdGrupoAfectado IS NOT NULL
-    ) rev                              ON rev.IdGrupoAfectado = g.IdGrupo
-    WHERE e.Estado = 1
+    LEFT JOIN dbo.fn_GruposDespacho(@FechaCorte) despacho ON despacho.IdGrupo=g.IdGrupo
+    WHERE e.Estado = 1 AND um.DecimalesPermitidos IS NOT NULL
       AND (@IdProducto  IS NULL OR e.IdProducto  = @IdProducto)
       AND (@IdUbicacion IS NULL OR e.IdUbicacion = @IdUbicacion)
     GROUP BY
@@ -473,7 +453,7 @@ AS
 BEGIN
     SET NOCOUNT ON;
 
-    SET @FechaCorte = ISNULL(@FechaCorte, CAST(SYSDATETIME() AS DATE));
+    SET @FechaCorte = ISNULL(@FechaCorte, CAST(GETDATE() AS DATE));
 
     SELECT
         g.IdGrupo,
@@ -486,36 +466,12 @@ BEGIN
         g.CantidadRegistrada,
         um.DecimalesPermitidos,
         p.ControlVencimiento,
-        CAST(CASE
-            WHEN EXISTS (
-                SELECT 1 FROM dbo.OperacionesRevisables op
-                WHERE op.IdGrupoAfectado = g.IdGrupo AND op.Estado = 'PENDIENTE'
-            ) THEN 1 ELSE 0
-        END AS BIT)                      AS TieneRevisionPendiente,
-        CAST(CASE
-            WHEN g.CantidadRegistrada <= 0 THEN 0
-            WHEN g.EstadoVerificacionVencimiento = 'PENDIENTE' THEN 0
-            WHEN g.Vencimiento IS NOT NULL AND g.Vencimiento < @FechaCorte THEN 0
-            WHEN EXISTS (
-                SELECT 1 FROM dbo.OperacionesRevisables op
-                WHERE op.IdGrupoAfectado = g.IdGrupo AND op.Estado = 'PENDIENTE'
-            ) THEN 0
-            ELSE 1
-        END AS BIT)                      AS HabilitadoParaSalida,
-        CASE
-            WHEN g.CantidadRegistrada <= 0 THEN N'Sin stock'
-            WHEN EXISTS (
-                SELECT 1 FROM dbo.OperacionesRevisables op
-                WHERE op.IdGrupoAfectado = g.IdGrupo AND op.Estado = 'PENDIENTE'
-            ) THEN N'Bloqueado (revisión pendiente)'
-            WHEN g.EstadoVerificacionVencimiento = 'PENDIENTE' THEN N'Bloqueado (vencimiento pendiente)'
-            WHEN g.Vencimiento IS NOT NULL AND g.Vencimiento < @FechaCorte THEN N'Bloqueado (vencido)'
-            ELSE N'Habilitado'
-        END                              AS CondicionDespacho
+        despacho.TieneRevisionPendiente, despacho.HabilitadoParaSalida, despacho.CondicionDespacho
     FROM dbo.GruposExistencia g
     INNER JOIN dbo.Existencias e     ON e.IdExistencia    = g.IdExistencia
     INNER JOIN dbo.Productos p       ON p.IdProducto      = e.IdProducto
     INNER JOIN dbo.UnidadesMedida um ON um.IdUnidadMedida = e.IdUnidadMedida
+    JOIN dbo.fn_GruposDespacho(@FechaCorte) despacho ON despacho.IdGrupo=g.IdGrupo
     WHERE g.IdExistencia = @IdExistencia
       AND (@SoloConSaldo = 0 OR g.CantidadRegistrada > 0)
     ORDER BY

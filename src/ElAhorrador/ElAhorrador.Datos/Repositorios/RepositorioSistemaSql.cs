@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Text;
 using System.Data;
@@ -12,19 +12,22 @@ namespace ElAhorrador.Datos.Repositorios
     public sealed class RepositorioSistemaSql : IRepositorioSistema
     {
         private readonly ConexionSql _conexionSql;
-        private readonly InicializadorBaseDatosSql _inicializador;
+        private readonly bool _inicializarSiFalta;
 
-        public RepositorioSistemaSql(ConexionSql conexionSql, InicializadorBaseDatosSql inicializador)
+        public RepositorioSistemaSql(ConexionSql conexionSql, bool inicializarSiFalta)
         {
             _conexionSql = conexionSql;
-            _inicializador = inicializador;
+            _inicializarSiFalta = inicializarSiFalta;
         }
 
         public ResultadoSaludSistema VerificarSalud()
         {
             try
             {
-                _inicializador.AsegurarBaseDatosActualizada();
+                if (_inicializarSiFalta)
+                {
+                    InicializadorBaseDatosSql.AsegurarBaseDatos(_conexionSql);
+                }
 
                 using SqlConnection conexion = _conexionSql.CrearConexion();
                 using var comando = new SqlCommand("dbo.usp_Sistema_VerificarSalud", conexion)
@@ -41,6 +44,16 @@ namespace ElAhorrador.Datos.Repositorios
                     {
                         Exito = false,
                         Mensaje = "La base de datos no devolvió información de estado."
+                    };
+                }
+
+                if (!lector.GetColumnSchema().Any(c => c.ColumnName == "VersionEsquema") ||
+                    lector.GetInt32(lector.GetOrdinal("VersionEsquema")) != 13)
+                {
+                    return new ResultadoSaludSistema
+                    {
+                        Exito = false,
+                        Mensaje = "Actualice la base a la versión 13 con el instalador de la carpeta db."
                     };
                 }
 

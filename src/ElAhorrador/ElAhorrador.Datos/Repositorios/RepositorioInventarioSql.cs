@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Text;
 using System.Data;
@@ -122,6 +122,7 @@ namespace ElAhorrador.Datos.Repositorios
             {
                 lista.Add(new FilaStock
                 {
+                    TotalFilas = lector.GetInt32(lector.GetOrdinal("TotalFilas")),
                     IdExistencia = lector.GetInt32(lector.GetOrdinal("IdExistencia")),
                     IdProducto = lector.GetInt32(lector.GetOrdinal("IdProducto")),
                     CodigoProducto = lector.GetString(lector.GetOrdinal("CodigoProducto")),

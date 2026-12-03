@@ -1,20 +1,3 @@
-USE master;
-GO
-
-IF DB_ID(N'ElAhorrador') IS NOT NULL AND OBJECT_ID(N'ElAhorrador.dbo.ZonasConservacion', N'U') IS NULL
-BEGIN
-    ALTER DATABASE ElAhorrador SET SINGLE_USER WITH ROLLBACK IMMEDIATE;
-    DROP DATABASE ElAhorrador;
-END
-GO
-
-IF DB_ID(N'ElAhorrador') IS NULL
-    CREATE DATABASE ElAhorrador;
-GO
-
-USE ElAhorrador;
-GO
-
 SET ANSI_NULLS ON;
 SET QUOTED_IDENTIFIER ON;
 GO
@@ -204,7 +187,7 @@ IF OBJECT_ID(N'dbo.Entradas', N'U') IS NULL
 CREATE TABLE dbo.Entradas (
     IdEntrada          INT IDENTITY(1,1) NOT NULL,
     NumeroConfirmacion INT               NOT NULL,
-    FechaHora          DATETIME2(0)      NOT NULL CONSTRAINT DF_Entradas_FechaHora DEFAULT (SYSDATETIME()),
+    FechaHora          DATETIME      NOT NULL CONSTRAINT DF_Entradas_FechaHora DEFAULT (GETDATE()),
     Tipo               VARCHAR(20)       NOT NULL,
     IdProveedor        INT               NULL,
     IdLocalOrigen      INT               NULL,
@@ -242,7 +225,7 @@ CREATE TABLE dbo.DetallesEntrada (
     CONSTRAINT FK_DetallesEntrada_Existencias FOREIGN KEY (IdExistencia) REFERENCES dbo.Existencias (IdExistencia),
     CONSTRAINT CK_DetallesEntrada_Renglon CHECK (Renglon > 0),
     CONSTRAINT CK_DetallesEntrada_Esperada CHECK (CantidadEsperada > 0),
-    CONSTRAINT CK_DetallesEntrada_Recibida CHECK (CantidadRecibida > 0),
+    CONSTRAINT CK_DetallesEntrada_Recibida CHECK (CantidadRecibida >= 0),
     CONSTRAINT CK_DetallesEntrada_Cantidades CHECK (CantidadAceptada >= 0 AND CantidadAceptada <= CantidadRecibida),
     CONSTRAINT CK_DetallesEntrada_Resultado CHECK (ResultadoVerificacion IN ('CONFORME', 'CON_INCIDENCIA'))
 );
@@ -255,7 +238,7 @@ CREATE TABLE dbo.IncidenciasRecepcion (
     Tipo              VARCHAR(20)       NOT NULL,
     CantidadAfectada  DECIMAL(18,3)     NOT NULL,
     Observaciones     NVARCHAR(300)     NOT NULL,
-    FechaHora         DATETIME2(0)      NOT NULL CONSTRAINT DF_IncidenciasRecepcion_FechaHora DEFAULT (SYSDATETIME()),
+    FechaHora         DATETIME      NOT NULL CONSTRAINT DF_IncidenciasRecepcion_FechaHora DEFAULT (GETDATE()),
     IdUsuarioRegistro INT               NOT NULL,
     CONSTRAINT PK_IncidenciasRecepcion PRIMARY KEY CLUSTERED (IdIncidencia),
     CONSTRAINT UQ_IncidenciasRecepcion_DetalleTipo UNIQUE (IdDetalleEntrada, Tipo),
@@ -287,9 +270,9 @@ CREATE TABLE dbo.OperacionesRevisables (
     VencimientoNuevoGrupo DATE              NULL,
     VencimientoPendiente  BIT               NOT NULL CONSTRAINT DF_OperacionesRevisables_VencPend DEFAULT (0),
     Estado                VARCHAR(12)       NOT NULL CONSTRAINT DF_OperacionesRevisables_Estado DEFAULT ('PENDIENTE'),
-    FechaRegistro         DATETIME2(0)      NOT NULL CONSTRAINT DF_OperacionesRevisables_FechaReg DEFAULT (SYSDATETIME()),
+    FechaRegistro         DATETIME      NOT NULL CONSTRAINT DF_OperacionesRevisables_FechaReg DEFAULT (GETDATE()),
     IdUsuarioRegistro     INT               NOT NULL,
-    FechaDecision         DATETIME2(0)      NULL,
+    FechaDecision         DATETIME      NULL,
     IdUsuarioDecision     INT               NULL,
     ObservacionDecision   NVARCHAR(300)     NULL,
     CONSTRAINT PK_OperacionesRevisables PRIMARY KEY CLUSTERED (IdOperacion),
@@ -326,13 +309,13 @@ CREATE TABLE dbo.GruposExistencia (
     IdExistencia                  INT               NOT NULL,
     IdDetalleEntrada              INT               NULL,
     IdOperacionAumento            INT               NULL,
-    FechaRecepcion                DATETIME2(0)      NOT NULL CONSTRAINT DF_GruposExistencia_FechaRec DEFAULT (SYSDATETIME()),
+    FechaRecepcion                DATETIME      NOT NULL CONSTRAINT DF_GruposExistencia_FechaRec DEFAULT (GETDATE()),
     Lote                          NVARCHAR(60)      NULL,
     OrigenLote                    VARCHAR(12)       NULL,
     Vencimiento                   DATE              NULL,
     EstadoVerificacionVencimiento VARCHAR(15)       NOT NULL,
     IdUsuarioVerificacion         INT               NULL,
-    FechaVerificacion             DATETIME2(0)      NULL,
+    FechaVerificacion             DATETIME      NULL,
     ObservacionVerificacion       NVARCHAR(300)     NULL,
     CantidadRegistrada            DECIMAL(18,3)     NOT NULL,
     CONSTRAINT PK_GruposExistencia PRIMARY KEY CLUSTERED (IdGrupo),
@@ -368,7 +351,7 @@ IF OBJECT_ID(N'dbo.Salidas', N'U') IS NULL
 CREATE TABLE dbo.Salidas (
     IdSalida             INT IDENTITY(1,1) NOT NULL,
     NumeroConfirmacion   INT               NOT NULL,
-    FechaHora            DATETIME2(0)      NOT NULL CONSTRAINT DF_Salidas_FechaHora DEFAULT (SYSDATETIME()),
+    FechaHora            DATETIME      NOT NULL CONSTRAINT DF_Salidas_FechaHora DEFAULT (GETDATE()),
     IdLocalDestino       INT               NOT NULL,
     ResponsableRecepcion NVARCHAR(120)     NOT NULL,
     Conductor            NVARCHAR(120)     NOT NULL,
@@ -412,7 +395,7 @@ IF OBJECT_ID(N'dbo.HistorialOperaciones', N'U') IS NULL
 CREATE TABLE dbo.HistorialOperaciones (
     IdHistorial       BIGINT IDENTITY(1,1) NOT NULL,
     TipoOperacion     VARCHAR(30)          NOT NULL,
-    FechaHora         DATETIME2(0)         NOT NULL CONSTRAINT DF_HistorialOperaciones_FechaHora DEFAULT (SYSDATETIME()),
+    FechaHora         DATETIME         NOT NULL CONSTRAINT DF_HistorialOperaciones_FechaHora DEFAULT (GETDATE()),
     IdUsuario         INT                  NOT NULL,
     Resumen           NVARCHAR(400)        NOT NULL,
     IdEntrada         INT                  NULL,

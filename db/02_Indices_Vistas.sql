@@ -1,20 +1,5 @@
-USE ElAhorrador;
-GO
-
 SET ANSI_NULLS ON;
 SET QUOTED_IDENTIFIER ON;
-GO
-
-IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'UQ_GruposExistencia_DetalleEntrada' AND object_id = OBJECT_ID(N'dbo.GruposExistencia'))
-    CREATE UNIQUE NONCLUSTERED INDEX UQ_GruposExistencia_DetalleEntrada
-        ON dbo.GruposExistencia (IdDetalleEntrada)
-        WHERE IdDetalleEntrada IS NOT NULL;
-GO
-
-IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'UQ_GruposExistencia_OperacionAumento' AND object_id = OBJECT_ID(N'dbo.GruposExistencia'))
-    CREATE UNIQUE NONCLUSTERED INDEX UQ_GruposExistencia_OperacionAumento
-        ON dbo.GruposExistencia (IdOperacionAumento)
-        WHERE IdOperacionAumento IS NOT NULL;
 GO
 
 IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'UQ_OperacionesRevisables_OrigenUnico' AND object_id = OBJECT_ID(N'dbo.OperacionesRevisables'))
@@ -58,6 +43,48 @@ IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'IX_OperacionesRevisables
         INCLUDE (IdExistencia, IdGrupoAfectado, Cantidad, DireccionAjuste, TipoPerdida, IdUsuarioRegistro);
 GO
 
+CREATE OR ALTER VIEW dbo.vw_ExistenciasActivas
+AS
+SELECT e.IdExistencia,e.IdProducto,e.IdUnidadMedida,e.IdUbicacion
+FROM dbo.Existencias e
+JOIN dbo.Productos p ON p.IdProducto=e.IdProducto
+JOIN dbo.Categorias c ON c.IdCategoria=p.IdCategoria
+JOIN dbo.Clasificaciones cl ON cl.IdClasificacion=c.IdClasificacion
+JOIN dbo.UnidadesMedida um ON um.IdUnidadMedida=e.IdUnidadMedida
+JOIN dbo.Ubicaciones ub ON ub.IdUbicacion=e.IdUbicacion
+JOIN dbo.Zonas z ON z.IdZona=ub.IdZona
+JOIN dbo.ZonasConservacion zc ON zc.IdZona=z.IdZona AND zc.IdTipoConservacion=ub.IdTipoConservacion
+JOIN dbo.TiposConservacion tc ON tc.IdTipoConservacion=ub.IdTipoConservacion
+WHERE e.Estado=1 AND p.Estado=1 AND c.Estado=1 AND cl.Estado=1 AND um.Estado=1
+    AND um.HabilitadaControlStock=1 AND ub.Estado=1 AND z.Estado=1 AND zc.Estado=1 AND tc.Estado=1
+    AND p.IdTipoConservacion=ub.IdTipoConservacion AND c.IdClasificacion=z.IdClasificacion;
+GO
+
+CREATE OR ALTER FUNCTION dbo.fn_GruposDespacho(@FechaCorte DATE)
+RETURNS TABLE
+AS
+RETURN (
+    SELECT g.IdGrupo,g.IdExistencia,
+           CONVERT(BIT,IIF(r.IdGrupoAfectado IS NULL,0,1)) AS TieneRevisionPendiente,
+           CONVERT(BIT,IIF(c.Estado=N'Habilitado',1,0)) AS HabilitadoParaSalida,
+           c.Estado AS CondicionDespacho
+    FROM dbo.GruposExistencia g
+    JOIN dbo.Existencias e ON e.IdExistencia=g.IdExistencia
+    JOIN dbo.Productos p ON p.IdProducto=e.IdProducto
+    LEFT JOIN dbo.vw_ExistenciasActivas a ON a.IdExistencia=g.IdExistencia
+    LEFT JOIN dbo.OperacionesRevisables r ON r.IdGrupoAfectado=g.IdGrupo AND r.Estado='PENDIENTE'
+    CROSS APPLY (VALUES (CASE
+        WHEN g.CantidadRegistrada<=0 THEN N'Sin stock'
+        WHEN a.IdExistencia IS NULL THEN N'Bloqueado (catálogo inactivo o incompatible)'
+        WHEN r.IdGrupoAfectado IS NOT NULL THEN N'Bloqueado (revisión pendiente)'
+        WHEN g.EstadoVerificacionVencimiento='PENDIENTE'
+            OR (p.ControlVencimiento=1 AND g.EstadoVerificacionVencimiento<>'VERIFICADO')
+            THEN N'Bloqueado (vencimiento pendiente)'
+        WHEN g.Vencimiento<@FechaCorte THEN N'Bloqueado (vencido)'
+        ELSE N'Habilitado' END)) c(Estado)
+);
+GO
+
 CREATE OR ALTER VIEW dbo.vw_GruposExistencia
 AS
 SELECT
@@ -94,32 +121,7 @@ SELECT
     g.FechaVerificacion,
     g.ObservacionVerificacion,
     g.CantidadRegistrada,
-    CAST(CASE
-        WHEN EXISTS (
-            SELECT 1 FROM dbo.OperacionesRevisables op
-            WHERE op.IdGrupoAfectado = g.IdGrupo AND op.Estado = 'PENDIENTE'
-        ) THEN 1 ELSE 0
-    END AS BIT)                      AS TieneRevisionPendiente,
-    CAST(CASE
-        WHEN g.CantidadRegistrada <= 0 THEN 0
-        WHEN g.EstadoVerificacionVencimiento = 'PENDIENTE' THEN 0
-        WHEN g.Vencimiento IS NOT NULL AND g.Vencimiento < CAST(SYSDATETIME() AS DATE) THEN 0
-        WHEN EXISTS (
-            SELECT 1 FROM dbo.OperacionesRevisables op
-            WHERE op.IdGrupoAfectado = g.IdGrupo AND op.Estado = 'PENDIENTE'
-        ) THEN 0
-        ELSE 1
-    END AS BIT)                      AS HabilitadoParaSalida,
-    CASE
-        WHEN g.CantidadRegistrada <= 0 THEN N'Sin stock'
-        WHEN EXISTS (
-            SELECT 1 FROM dbo.OperacionesRevisables op
-            WHERE op.IdGrupoAfectado = g.IdGrupo AND op.Estado = 'PENDIENTE'
-        ) THEN N'Bloqueado (revisión pendiente)'
-        WHEN g.EstadoVerificacionVencimiento = 'PENDIENTE' THEN N'Bloqueado (vencimiento pendiente)'
-        WHEN g.Vencimiento IS NOT NULL AND g.Vencimiento < CAST(SYSDATETIME() AS DATE) THEN N'Bloqueado (vencido)'
-        ELSE N'Habilitado'
-    END                              AS CondicionDespacho
+    d.TieneRevisionPendiente, d.HabilitadoParaSalida, d.CondicionDespacho
 FROM dbo.GruposExistencia g
 INNER JOIN dbo.Existencias e        ON e.IdExistencia        = g.IdExistencia
 INNER JOIN dbo.Productos p          ON p.IdProducto          = e.IdProducto
@@ -128,7 +130,8 @@ INNER JOIN dbo.Clasificaciones cl   ON cl.IdClasificacion    = cat.IdClasificaci
 INNER JOIN dbo.TiposConservacion tc ON tc.IdTipoConservacion = p.IdTipoConservacion
 INNER JOIN dbo.UnidadesMedida um    ON um.IdUnidadMedida     = e.IdUnidadMedida
 INNER JOIN dbo.Ubicaciones ub       ON ub.IdUbicacion        = e.IdUbicacion
-INNER JOIN dbo.Zonas z              ON z.IdZona              = ub.IdZona;
+INNER JOIN dbo.Zonas z              ON z.IdZona              = ub.IdZona
+JOIN dbo.fn_GruposDespacho(CONVERT(DATE,GETDATE())) d ON d.IdGrupo=g.IdGrupo;
 GO
 
 CREATE OR ALTER VIEW dbo.vw_Existencias

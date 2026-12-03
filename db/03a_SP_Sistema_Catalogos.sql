@@ -1,6 +1,3 @@
-USE ElAhorrador;
-GO
-
 SET ANSI_NULLS ON;
 SET QUOTED_IDENTIFIER ON;
 GO
@@ -10,8 +7,12 @@ AS
 BEGIN
     SET NOCOUNT ON;
 
+    IF OBJECT_ID(N'dbo.VersionEsquema',N'U') IS NULL
+        THROW 50100, N'Actualice la base con db/Instalar.ps1 antes de ingresar.', 1;
+
     SELECT
         DB_NAME() AS BaseDatos,
+        ISNULL((SELECT MAX(Version) FROM dbo.VersionEsquema),0) AS VersionEsquema,
         (SELECT COUNT(*) FROM dbo.Usuarios         WHERE Estado = 1)             AS UsuariosActivos,
         (SELECT COUNT(*) FROM dbo.Productos        WHERE Estado = 1)             AS ProductosActivos,
         (SELECT COUNT(*) FROM dbo.GruposExistencia WHERE CantidadRegistrada > 0) AS GruposConStock;

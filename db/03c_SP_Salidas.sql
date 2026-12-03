@@ -1,6 +1,3 @@
-USE ElAhorrador;
-GO
-
 SET ANSI_NULLS ON;
 SET QUOTED_IDENTIFIER ON;
 GO
@@ -39,7 +36,7 @@ AS
 BEGIN
     SET NOCOUNT ON;
 
-    SET @FechaCorte = ISNULL(@FechaCorte, CAST(SYSDATETIME() AS DATE));
+    SET @FechaCorte = CONVERT(DATE,GETDATE());
 
     SELECT
         g.IdGrupo,
@@ -62,9 +59,8 @@ BEGIN
     INNER JOIN dbo.Existencias e     ON e.IdExistencia    = g.IdExistencia
     INNER JOIN dbo.Productos p       ON p.IdProducto      = e.IdProducto
     INNER JOIN dbo.UnidadesMedida um ON um.IdUnidadMedida = e.IdUnidadMedida
-    WHERE g.IdExistencia = @IdExistencia
-      AND e.Estado = 1
-      AND g.CantidadRegistrada > 0
+    JOIN dbo.fn_GruposDespacho(@FechaCorte) despacho ON despacho.IdGrupo=g.IdGrupo
+    WHERE g.IdExistencia = @IdExistencia AND despacho.HabilitadoParaSalida=1
     ORDER BY
         CASE WHEN p.ControlVencimiento = 1 AND g.Vencimiento IS NOT NULL THEN 0 ELSE 1 END,
         g.Vencimiento ASC,
@@ -90,9 +86,11 @@ BEGIN
     SET NOCOUNT ON;
     SET XACT_ABORT ON;
 
+    SET @FechaCorte = CONVERT(DATE,GETDATE());
+    SET @IdSalidaGenerado = NULL;
     SET @YaRegistrada = 0;
 
-    DECLARE @Ahora           DATETIME2(0)  = SYSDATETIME();
+    DECLARE @Ahora           DATETIME  = GETDATE();
     DECLARE @RespLimpio      NVARCHAR(120) = LTRIM(RTRIM(ISNULL(@ResponsableRecepcion, N'')));
     DECLARE @ConductorLimpio NVARCHAR(120) = LTRIM(RTRIM(ISNULL(@Conductor, N'')));
     DECLARE @PlacaLimpia     NVARCHAR(15)  = UPPER(LTRIM(RTRIM(ISNULL(@Placa, N''))));
@@ -136,12 +134,11 @@ BEGIN
         IF EXISTS (
             SELECT 1
             FROM @Detalles d
-            LEFT JOIN dbo.Existencias e     ON e.IdExistencia    = d.IdExistencia
+            LEFT JOIN dbo.vw_ExistenciasActivas e ON e.IdExistencia = d.IdExistencia
             LEFT JOIN dbo.Productos p       ON p.IdProducto      = e.IdProducto
             LEFT JOIN dbo.UnidadesMedida um ON um.IdUnidadMedida = e.IdUnidadMedida
             LEFT JOIN dbo.Ubicaciones ub    ON ub.IdUbicacion    = e.IdUbicacion
             WHERE e.IdExistencia IS NULL
-               OR e.Estado = 0 OR p.Estado = 0 OR um.Estado = 0 OR ub.Estado = 0
                OR (um.DecimalesPermitidos = 0 AND d.CantidadEntregada <> FLOOR(d.CantidadEntregada))
         )
             THROW 50032, N'Existe una combinación inactiva o una cantidad con decimales no permitidos en la salida.', 1;
@@ -166,7 +163,7 @@ BEGIN
             IdGrupo                       INT           NOT NULL PRIMARY KEY,
             IdExistencia                  INT           NOT NULL,
             ControlVencimiento            BIT           NOT NULL,
-            FechaRecepcion                DATETIME2(0)  NOT NULL,
+            FechaRecepcion                DATETIME  NOT NULL,
             Vencimiento                   DATE          NULL,
             EstadoVerificacionVencimiento VARCHAR(15)   NOT NULL,
             CantidadRegistrada            DECIMAL(18,3) NOT NULL,
@@ -221,6 +218,7 @@ BEGIN
             INNER JOIN @Detalles d ON d.IdExistencia = gb.IdExistencia
             WHERE gb.CantidadRegistrada > 0
               AND gb.EstadoVerificacionVencimiento <> 'PENDIENTE'
+              AND (gb.ControlVencimiento=0 OR gb.EstadoVerificacionVencimiento='VERIFICADO')
               AND gb.TieneRevisionPendiente = 0
               AND (gb.Vencimiento IS NULL OR gb.Vencimiento >= @FechaCorte)
         ),
@@ -315,13 +313,13 @@ BEGIN
             THROW 50036, N'No se pudo descontar completamente los grupos asignados por cambio concurrente de saldo.', 1;
 
         DECLARE @NombreLocal    NVARCHAR(60)  = (SELECT Nombre FROM dbo.Locales WHERE IdLocal = @IdLocalDestino);
-        DECLARE @TotalEntregado DECIMAL(18,3) = (SELECT SUM(CantidadEntregada) FROM @Detalles);
-        DECLARE @CodSalida      NVARCHAR(15)  = N'SA-' + RIGHT(N'00000' + CAST(@IdSalidaGenerado AS NVARCHAR(10)), 5);
+        DECLARE @TotalRenglones INT = (SELECT COUNT(*) FROM @Detalles);
+        DECLARE @CodSalida      NVARCHAR(15)  = N'SA-' + RIGHT(N'00000' + CAST(@IdSalidaGenerado AS NVARCHAR(10)), IIF(LEN(@IdSalidaGenerado)>5,LEN(@IdSalidaGenerado),5));
 
         INSERT INTO dbo.HistorialOperaciones (TipoOperacion, FechaHora, IdUsuario, Resumen, IdSalida)
         VALUES (
             'SALIDA', @Ahora, @IdUsuarioRegistro,
-            CONCAT(N'Salida ', @CodSalida, N' hacia ', @NombreLocal, N' (', CAST(@TotalEntregado AS NVARCHAR(30)), N' entregadas).'),
+            CONCAT(N'Salida ', @CodSalida, N' hacia ', @NombreLocal, N' (', @TotalRenglones, N' renglones).'),
             @IdSalidaGenerado
         );
 
