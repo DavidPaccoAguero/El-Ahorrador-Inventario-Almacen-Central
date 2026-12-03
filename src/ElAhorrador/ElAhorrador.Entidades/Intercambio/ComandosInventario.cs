@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Text;
 using ElAhorrador.Entidades.Dominio;
@@ -73,6 +73,7 @@ namespace ElAhorrador.Entidades.Intercambio
 
     public class FilaStock
     {
+        public int TotalFilas { get; set; }
         public int IdExistencia { get; set; }
         public int IdProducto { get; set; }
         public string CodigoProducto { get; set; } = string.Empty;

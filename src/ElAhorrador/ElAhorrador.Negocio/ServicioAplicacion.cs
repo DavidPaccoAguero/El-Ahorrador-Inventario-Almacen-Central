@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Text;
 using ElAhorrador.Datos.Contratos;
@@ -11,6 +11,7 @@ namespace ElAhorrador.Negocio
 {
     public sealed class ServiciosAplicacion : IServiciosAplicacion
     {
+        public ServicioAdministracion Administracion { get; }
         public ServicioSistema Sistema { get; }
         public ServicioUsuarios Usuarios { get; }
         public ServicioCatalogos Catalogos { get; }
@@ -23,8 +24,10 @@ namespace ElAhorrador.Negocio
             IRepositorioCatalogos repositorioCatalogos,
             IRepositorioInventario repositorioInventario,
             IRepositorioRevision repositorioRevision,
-            ISelectorRotacion selectorRotacion)
+            ISelectorRotacion selectorRotacion,
+            IRepositorioAdministracion repositorioAdministracion)
         {
+            Administracion = new ServicioAdministracion(repositorioAdministracion);
             Sistema = new ServicioSistema(repositorioSistema);
             Usuarios = new ServicioUsuarios(repositorioUsuarios);
             Catalogos = new ServicioCatalogos(repositorioCatalogos);
@@ -36,15 +39,15 @@ namespace ElAhorrador.Negocio
         public static IServiciosAplicacion CrearPorDefecto()
         {
             var conexion = new ConexionSql();
-            var inicializador = new InicializadorBaseDatosSql(conexion);
 
             return new ServiciosAplicacion(
-                new RepositorioSistemaSql(conexion, inicializador),
+                new RepositorioSistemaSql(conexion, inicializarSiFalta: true),
                 new RepositorioUsuariosSql(conexion),
                 new RepositorioCatalogosSql(conexion),
                 new RepositorioInventarioSql(conexion),
                 new RepositorioRevisionSql(conexion),
-                new SelectorRotacion());
+                new SelectorRotacion(),
+                new RepositorioAdministracionSql(conexion));
         }
     }
 }

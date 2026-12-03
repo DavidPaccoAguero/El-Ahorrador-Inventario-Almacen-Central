@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Text;
 
@@ -50,9 +50,9 @@ namespace ElAhorrador.Entidades.Dominio
 
         public (bool EsValido, string MensajeError) ValidarCantidades(byte decimalesPermitidos)
         {
-            if (CantidadEsperada <= 0m || CantidadRecibida <= 0m)
+            if (CantidadEsperada <= 0m || CantidadRecibida < 0m)
             {
-                return (false, "Las cantidades esperada y recibida deben ser mayores a cero.");
+                return (false, "La cantidad esperada debe ser positiva y la recibida no puede ser negativa.");
             }
 
             if (CantidadAceptada < 0m || CantidadAceptada > CantidadRecibida)

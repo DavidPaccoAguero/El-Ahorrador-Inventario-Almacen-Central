@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Text;
 
@@ -22,13 +22,6 @@ namespace ElAhorrador.Entidades
     {
         CompraProveedor,
         DevolucionLocal
-    }
-
-    public enum TipoIncidencia
-    {
-        Faltante,
-        NoAceptado,
-        Observacion
     }
 
     public enum ResultadoVerificacion
@@ -67,17 +60,6 @@ namespace ElAhorrador.Entidades
         Pendiente,
         Autorizado,
         Rechazado
-    }
-
-    public enum TipoOperacionHistorial
-    {
-        Entrada,
-        Incidencia,
-        Salida,
-        Ajuste,
-        Perdida,
-        Decision,
-        VerificacionVencimiento
     }
 
     public static class ConversorEnumeraciones
