@@ -14,14 +14,18 @@ namespace ElAhorrador.Presentacion.Controles
 {
     public partial class UcInicio : UserControl, IVistaOperativa
     {
-        private readonly Action<string> _navegar;
+        private readonly Action<string>? _navegar;
 
         public bool TieneCambiosSinGuardar => false;
 
-        public UcInicio(IServiciosAplicacion servicios, Sesion sesion, Action<string> navegar)
+        public UcInicio()
+        {
+            InitializeComponent();
+        }
+
+        public UcInicio(IServiciosAplicacion servicios, Sesion sesion, Action<string> navegar) : this()
         {
             _navegar = navegar;
-            InitializeComponent();
 
             btnIrProductos.Visible = sesion.EsJefe;
 
@@ -40,11 +44,11 @@ namespace ElAhorrador.Presentacion.Controles
                 : salud.Mensaje;
         }
 
-        private void btnIrEntradas_Click(object? sender, EventArgs e) => _navegar("entradas");
-        private void btnIrStock_Click(object? sender, EventArgs e) => _navegar("stock");
-        private void btnIrSalidas_Click(object? sender, EventArgs e) => _navegar("salidas");
-        private void btnIrAjustes_Click(object? sender, EventArgs e) => _navegar("ajustes");
-        private void btnIrPerdidas_Click(object? sender, EventArgs e) => _navegar("perdidas");
-        private void btnIrProductos_Click(object? sender, EventArgs e) => _navegar("productos");
+        private void btnIrEntradas_Click(object? sender, EventArgs e) => _navegar?.Invoke("entradas");
+        private void btnIrStock_Click(object? sender, EventArgs e) => _navegar?.Invoke("stock");
+        private void btnIrSalidas_Click(object? sender, EventArgs e) => _navegar?.Invoke("salidas");
+        private void btnIrAjustes_Click(object? sender, EventArgs e) => _navegar?.Invoke("ajustes");
+        private void btnIrPerdidas_Click(object? sender, EventArgs e) => _navegar?.Invoke("perdidas");
+        private void btnIrProductos_Click(object? sender, EventArgs e) => _navegar?.Invoke("productos");
     }
 }

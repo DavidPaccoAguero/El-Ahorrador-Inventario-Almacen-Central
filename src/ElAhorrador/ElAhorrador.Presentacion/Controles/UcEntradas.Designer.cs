@@ -1,4 +1,4 @@
-﻿namespace ElAhorrador.Presentacion.Controles
+namespace ElAhorrador.Presentacion.Controles
 {
     partial class UcEntradas
     {
@@ -28,6 +28,15 @@
         /// </summary>
         private void InitializeComponent()
         {
+            DataGridViewCellStyle dataGridViewCellStyle1 = new DataGridViewCellStyle();
+            DataGridViewCellStyle dataGridViewCellStyle2 = new DataGridViewCellStyle();
+            DataGridViewCellStyle dataGridViewCellStyle3 = new DataGridViewCellStyle();
+            DataGridViewCellStyle dataGridViewCellStyle4 = new DataGridViewCellStyle();
+            DataGridViewCellStyle dataGridViewCellStyle5 = new DataGridViewCellStyle();
+            DataGridViewCellStyle dataGridViewCellStyle6 = new DataGridViewCellStyle();
+            DataGridViewCellStyle dataGridViewCellStyle7 = new DataGridViewCellStyle();
+            DataGridViewCellStyle dataGridViewCellStyle8 = new DataGridViewCellStyle();
+            DataGridViewCellStyle dataGridViewCellStyle9 = new DataGridViewCellStyle();
             lblTitulo = new Label();
             lblSubtitulo = new Label();
             lblConfirmacion = new Label();
@@ -66,6 +75,15 @@
             cboProducto = new ComboBox();
             lblProducto = new Label();
             dgvDetalles = new DataGridView();
+            colRenglon = new DataGridViewTextBoxColumn();
+            colDescripcionProducto = new DataGridViewTextBoxColumn();
+            colUnidadControl = new DataGridViewTextBoxColumn();
+            colCodigoUbicacion = new DataGridViewTextBoxColumn();
+            colEsperadaTexto = new DataGridViewTextBoxColumn();
+            colRecibidaTexto = new DataGridViewTextBoxColumn();
+            colAceptadaTexto = new DataGridViewTextBoxColumn();
+            colLoteTexto = new DataGridViewTextBoxColumn();
+            colVencimientoTexto = new DataGridViewTextBoxColumn();
             btnConfirmar = new Button();
             btnCancelar = new Button();
             btnQuitarRenglon = new Button();
@@ -190,6 +208,7 @@
             // dtpFechaCorte
             // 
             dtpFechaCorte.Font = new Font("Segoe UI", 10F);
+            dtpFechaCorte.Enabled = false;
             dtpFechaCorte.Format = DateTimePickerFormat.Short;
             dtpFechaCorte.Location = new Point(685, 90);
             dtpFechaCorte.Name = "dtpFechaCorte";
@@ -396,7 +415,7 @@
             nudRecibida.Font = new Font("Segoe UI", 10F);
             nudRecibida.Location = new Point(136, 84);
             nudRecibida.Maximum = new decimal(new int[] { 999999, 0, 0, 0 });
-            nudRecibida.Minimum = new decimal(new int[] { 1, 0, 0, 0 });
+            nudRecibida.Minimum = 0m;
             nudRecibida.Name = "nudRecibida";
             nudRecibida.Size = new Size(110, 25);
             nudRecibida.TabIndex = 9;
@@ -510,16 +529,126 @@
             dgvDetalles.AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill;
             dgvDetalles.BackgroundColor = Color.White;
             dgvDetalles.BorderStyle = BorderStyle.None;
+            dgvDetalles.AutoGenerateColumns = false;
+            dgvDetalles.CellBorderStyle = DataGridViewCellBorderStyle.SingleHorizontal;
+            dgvDetalles.ColumnHeadersBorderStyle = DataGridViewHeaderBorderStyle.None;
+            dataGridViewCellStyle1.BackColor = Color.FromArgb(232, 240, 235);
+            dataGridViewCellStyle1.Font = new Font("Segoe UI", 9.5F, FontStyle.Bold);
+            dataGridViewCellStyle1.ForeColor = Color.FromArgb(30, 45, 38);
+            dataGridViewCellStyle1.SelectionBackColor = Color.FromArgb(232, 240, 235);
+            dataGridViewCellStyle1.SelectionForeColor = Color.FromArgb(30, 45, 38);
+            dataGridViewCellStyle1.WrapMode = DataGridViewTriState.True;
+            dataGridViewCellStyle1.Alignment = DataGridViewContentAlignment.MiddleLeft;
+            dgvDetalles.ColumnHeadersDefaultCellStyle = dataGridViewCellStyle1;
+            dgvDetalles.ColumnHeadersHeight = 36;
             dgvDetalles.ColumnHeadersHeightSizeMode = DataGridViewColumnHeadersHeightSizeMode.AutoSize;
+            dgvDetalles.Columns.AddRange(new DataGridViewColumn[] { colRenglon, colDescripcionProducto, colUnidadControl, colCodigoUbicacion, colEsperadaTexto, colRecibidaTexto, colAceptadaTexto, colLoteTexto, colVencimientoTexto });
+            dataGridViewCellStyle2.BackColor = Color.White;
+            dataGridViewCellStyle2.Font = new Font("Segoe UI", 10F);
+            dataGridViewCellStyle2.ForeColor = Color.FromArgb(45, 60, 52);
+            dataGridViewCellStyle2.SelectionBackColor = Color.FromArgb(238, 245, 241);
+            dataGridViewCellStyle2.SelectionForeColor = Color.FromArgb(24, 77, 59);
+            dataGridViewCellStyle2.WrapMode = DataGridViewTriState.False;
+            dataGridViewCellStyle2.Alignment = DataGridViewContentAlignment.MiddleLeft;
+            dgvDetalles.DefaultCellStyle = dataGridViewCellStyle2;
+            dgvDetalles.EnableHeadersVisualStyles = false;
             dgvDetalles.Font = new Font("Segoe UI", 10F);
+            dgvDetalles.GridColor = Color.FromArgb(234, 238, 236);
             dgvDetalles.Location = new Point(10, 368);
             dgvDetalles.MultiSelect = false;
             dgvDetalles.Name = "dgvDetalles";
             dgvDetalles.ReadOnly = true;
             dgvDetalles.RowHeadersVisible = false;
+            dgvDetalles.RowTemplate.Height = 34;
             dgvDetalles.SelectionMode = DataGridViewSelectionMode.FullRowSelect;
             dgvDetalles.Size = new Size(860, 152);
             dgvDetalles.TabIndex = 18;
+            //
+            // colRenglon
+            //
+            colRenglon.DataPropertyName = "Renglon";
+            dataGridViewCellStyle3.Alignment = DataGridViewContentAlignment.MiddleCenter;
+            colRenglon.DefaultCellStyle = dataGridViewCellStyle3;
+            colRenglon.FillWeight = 35F;
+            colRenglon.HeaderText = "#";
+            colRenglon.Name = "colRenglon";
+            colRenglon.ReadOnly = true;
+            //
+            // colDescripcionProducto
+            //
+            colDescripcionProducto.DataPropertyName = "DescripcionProducto";
+            colDescripcionProducto.FillWeight = 160F;
+            colDescripcionProducto.HeaderText = "Producto";
+            colDescripcionProducto.Name = "colDescripcionProducto";
+            colDescripcionProducto.ReadOnly = true;
+            //
+            // colUnidadControl
+            //
+            colUnidadControl.DataPropertyName = "UnidadControl";
+            dataGridViewCellStyle4.Alignment = DataGridViewContentAlignment.MiddleCenter;
+            colUnidadControl.DefaultCellStyle = dataGridViewCellStyle4;
+            colUnidadControl.FillWeight = 65F;
+            colUnidadControl.HeaderText = "Unidad";
+            colUnidadControl.Name = "colUnidadControl";
+            colUnidadControl.ReadOnly = true;
+            //
+            // colCodigoUbicacion
+            //
+            colCodigoUbicacion.DataPropertyName = "CodigoUbicacion";
+            dataGridViewCellStyle5.Alignment = DataGridViewContentAlignment.MiddleCenter;
+            colCodigoUbicacion.DefaultCellStyle = dataGridViewCellStyle5;
+            colCodigoUbicacion.FillWeight = 75F;
+            colCodigoUbicacion.HeaderText = "Ubicación";
+            colCodigoUbicacion.Name = "colCodigoUbicacion";
+            colCodigoUbicacion.ReadOnly = true;
+            //
+            // colEsperadaTexto
+            //
+            colEsperadaTexto.DataPropertyName = "EsperadaTexto";
+            dataGridViewCellStyle6.Alignment = DataGridViewContentAlignment.MiddleRight;
+            colEsperadaTexto.DefaultCellStyle = dataGridViewCellStyle6;
+            colEsperadaTexto.FillWeight = 65F;
+            colEsperadaTexto.HeaderText = "Esperada";
+            colEsperadaTexto.Name = "colEsperadaTexto";
+            colEsperadaTexto.ReadOnly = true;
+            //
+            // colRecibidaTexto
+            //
+            colRecibidaTexto.DataPropertyName = "RecibidaTexto";
+            dataGridViewCellStyle7.Alignment = DataGridViewContentAlignment.MiddleRight;
+            colRecibidaTexto.DefaultCellStyle = dataGridViewCellStyle7;
+            colRecibidaTexto.FillWeight = 65F;
+            colRecibidaTexto.HeaderText = "Recibida";
+            colRecibidaTexto.Name = "colRecibidaTexto";
+            colRecibidaTexto.ReadOnly = true;
+            //
+            // colAceptadaTexto
+            //
+            colAceptadaTexto.DataPropertyName = "AceptadaTexto";
+            dataGridViewCellStyle8.Alignment = DataGridViewContentAlignment.MiddleRight;
+            colAceptadaTexto.DefaultCellStyle = dataGridViewCellStyle8;
+            colAceptadaTexto.FillWeight = 65F;
+            colAceptadaTexto.HeaderText = "Aceptada";
+            colAceptadaTexto.Name = "colAceptadaTexto";
+            colAceptadaTexto.ReadOnly = true;
+            //
+            // colLoteTexto
+            //
+            colLoteTexto.DataPropertyName = "LoteTexto";
+            colLoteTexto.FillWeight = 85F;
+            colLoteTexto.HeaderText = "Lote";
+            colLoteTexto.Name = "colLoteTexto";
+            colLoteTexto.ReadOnly = true;
+            //
+            // colVencimientoTexto
+            //
+            colVencimientoTexto.DataPropertyName = "VencimientoTexto";
+            dataGridViewCellStyle9.Alignment = DataGridViewContentAlignment.MiddleCenter;
+            colVencimientoTexto.DefaultCellStyle = dataGridViewCellStyle9;
+            colVencimientoTexto.FillWeight = 85F;
+            colVencimientoTexto.HeaderText = "Vencimiento";
+            colVencimientoTexto.Name = "colVencimientoTexto";
+            colVencimientoTexto.ReadOnly = true;
             // 
             // btnConfirmar
             // 
@@ -649,6 +778,15 @@
         private TextBox txtObservacionIncidencia;
         private Label lblResumenIncidencia;
         private DataGridView dgvDetalles;
+        private DataGridViewTextBoxColumn colRenglon;
+        private DataGridViewTextBoxColumn colDescripcionProducto;
+        private DataGridViewTextBoxColumn colUnidadControl;
+        private DataGridViewTextBoxColumn colCodigoUbicacion;
+        private DataGridViewTextBoxColumn colEsperadaTexto;
+        private DataGridViewTextBoxColumn colRecibidaTexto;
+        private DataGridViewTextBoxColumn colAceptadaTexto;
+        private DataGridViewTextBoxColumn colLoteTexto;
+        private DataGridViewTextBoxColumn colVencimientoTexto;
         private Button btnConfirmar;
         private Button btnCancelar;
         private Button btnQuitarRenglon;

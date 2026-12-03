@@ -19,12 +19,12 @@ namespace ElAhorrador.Presentacion.Controles
             public string Texto { get; set; } = string.Empty;
         }
 
-        private readonly IServiciosAplicacion _servicios;
-        private readonly Sesion _sesion;
+        private readonly IServiciosAplicacion _servicios = null!;
+        private readonly Sesion _sesion = null!;
         private readonly Action<string>? _actualizarTitulo;
 
-        private bool _cargandoCombos;
-        private bool _cargandoGrilla;
+        private bool _cargandoCombos = true;
+        private bool _cargandoGrilla = true;
         private Categoria? _categoriaEnEdicion;
 
         public bool TieneCambiosSinGuardar
@@ -53,17 +53,22 @@ namespace ElAhorrador.Presentacion.Controles
             }
         }
 
+        public UcCategorias()
+        {
+            InitializeComponent();
+        }
+
         public UcCategorias(
             IServiciosAplicacion servicios,
             Sesion sesion,
-            Action<string>? actualizarTitulo = null)
+            Action<string>? actualizarTitulo = null) : this()
         {
             _servicios = servicios;
             _sesion = sesion;
             _actualizarTitulo = actualizarTitulo;
-            InitializeComponent();
+            _cargandoCombos = false;
+            _cargandoGrilla = false;
 
-            ConfigurarGrilla();
             btnNuevaCategoria.Visible = _sesion.EsJefe;
             btnModificarCat.Visible = _sesion.EsJefe;
             btnCambiarEstadoCat.Visible = _sesion.EsJefe;
@@ -73,20 +78,6 @@ namespace ElAhorrador.Presentacion.Controles
             _actualizarTitulo?.Invoke("Gestionar categorías");
 
             CargarCategorias();
-        }
-
-        private void ConfigurarGrilla()
-        {
-            UtilidadesUi.AplicarEstiloGrilla(dgvCategorias);
-            dgvCategorias.Columns.Clear();
-            dgvCategorias.Columns.AddRange(new DataGridViewColumn[]
-            {
-                UtilidadesUi.ColumnaTexto(nameof(Categoria.Nombre), "Categoría", 170),
-                UtilidadesUi.ColumnaTexto(nameof(Categoria.CategoriaSuperiorTexto), "Categoría superior", 145),
-                UtilidadesUi.ColumnaTexto(nameof(Categoria.NombreClasificacion), "Clasificación", 140),
-                UtilidadesUi.ColumnaTexto(nameof(Categoria.Descripcion), "Descripción", 230),
-                UtilidadesUi.ColumnaTexto(nameof(Categoria.EstadoTexto), "Estado", 75, DataGridViewContentAlignment.MiddleCenter)
-            });
         }
 
         private void CargarCategorias(int? idCategoriaSeleccionar = null)

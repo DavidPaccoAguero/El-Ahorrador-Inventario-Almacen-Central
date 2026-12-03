@@ -15,11 +15,11 @@ namespace ElAhorrador.Presentacion.Controles
         private static readonly Color ColorEtiquetaNormal = Color.FromArgb(90, 105, 95);
         private static readonly Color ColorEtiquetaAviso = Color.FromArgb(180, 85, 20);
 
-        private readonly IServiciosAplicacion _servicios;
-        private readonly Sesion _sesion;
+        private readonly IServiciosAplicacion _servicios = null!;
+        private readonly Sesion _sesion = null!;
 
         private int _numeroConfirmacionActual;
-        private bool _cargando;
+        private bool _cargando = true;
         private bool _tieneGruposConSaldo;
 
         public bool TieneCambiosSinGuardar =>
@@ -27,11 +27,16 @@ namespace ElAhorrador.Presentacion.Controles
             !string.IsNullOrWhiteSpace(txtReferenciaOrigen.Text) ||
             !string.IsNullOrWhiteSpace(txtMotivo.Text);
 
-        public UcPerdidas(IServiciosAplicacion servicios, Sesion sesion)
+        public UcPerdidas()
+        {
+            InitializeComponent();
+        }
+
+        public UcPerdidas(IServiciosAplicacion servicios, Sesion sesion) : this()
         {
             _servicios = servicios;
             _sesion = sesion;
-            InitializeComponent();
+            _cargando = false;
 
             CargarCatalogos();
             ActualizarNumeroConfirmacion();

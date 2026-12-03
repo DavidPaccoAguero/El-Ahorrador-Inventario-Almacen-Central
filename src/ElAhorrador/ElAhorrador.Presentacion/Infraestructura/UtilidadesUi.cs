@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Text;
 using System.IO;
@@ -45,46 +45,6 @@ namespace ElAhorrador.Presentacion.Infraestructura
 
                 return valorPorDefecto;
             }
-        }
-
-        public static void AplicarEstiloGrilla(DataGridView grilla)
-        {
-            grilla.AutoGenerateColumns = false;
-            grilla.EnableHeadersVisualStyles = false;
-            grilla.BorderStyle = BorderStyle.None;
-            grilla.CellBorderStyle = DataGridViewCellBorderStyle.SingleHorizontal;
-            grilla.GridColor = Color.FromArgb(234, 238, 236);
-            grilla.BackgroundColor = Color.White;
-            grilla.ColumnHeadersBorderStyle = DataGridViewHeaderBorderStyle.None;
-            grilla.ColumnHeadersHeight = 36;
-            grilla.RowTemplate.Height = 34;
-
-            grilla.ColumnHeadersDefaultCellStyle.BackColor = Color.FromArgb(232, 240, 235);
-            grilla.ColumnHeadersDefaultCellStyle.ForeColor = Color.FromArgb(30, 45, 38);
-            grilla.ColumnHeadersDefaultCellStyle.Font = new Font("Segoe UI", 9.5F, FontStyle.Bold);
-            grilla.ColumnHeadersDefaultCellStyle.SelectionBackColor = Color.FromArgb(232, 240, 235);
-            grilla.ColumnHeadersDefaultCellStyle.SelectionForeColor = Color.FromArgb(30, 45, 38);
-
-            grilla.DefaultCellStyle.BackColor = Color.White;
-            grilla.DefaultCellStyle.ForeColor = Color.FromArgb(45, 60, 52);
-            grilla.DefaultCellStyle.Font = new Font("Segoe UI", 10F, FontStyle.Regular);
-            grilla.DefaultCellStyle.SelectionBackColor = Color.FromArgb(238, 245, 241);
-            grilla.DefaultCellStyle.SelectionForeColor = Color.FromArgb(24, 77, 59);
-        }
-
-        public static DataGridViewTextBoxColumn ColumnaTexto(
-            string propiedad,
-            string titulo,
-            float peso = 100f,
-            DataGridViewContentAlignment alineacion = DataGridViewContentAlignment.MiddleLeft)
-        {
-            return new DataGridViewTextBoxColumn
-            {
-                DataPropertyName = propiedad,
-                HeaderText = titulo,
-                FillWeight = peso,
-                DefaultCellStyle = new DataGridViewCellStyle { Alignment = alineacion }
-            };
         }
 
         public static void ConfigurarNumericoPorDecimales(

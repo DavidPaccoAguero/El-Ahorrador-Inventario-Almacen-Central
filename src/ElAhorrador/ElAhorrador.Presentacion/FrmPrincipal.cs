@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Drawing;
 using System.Windows.Forms;
@@ -14,8 +14,8 @@ namespace ElAhorrador.Presentacion
         private static readonly Color ColorMenuNormal = Color.FromArgb(24, 77, 59);
         private static readonly Color ColorMenuActivo = Color.FromArgb(35, 107, 78);
 
-        private readonly IServiciosAplicacion _servicios;
-        private readonly Sesion _sesion;
+        private readonly IServiciosAplicacion _servicios = null!;
+        private readonly Sesion _sesion = null!;
         private readonly Dictionary<string, Button> _botonesMenu;
 
         private Control? _vistaActual;
@@ -23,12 +23,9 @@ namespace ElAhorrador.Presentacion
 
         public bool CerroSesionManualmente { get; private set; }
 
-        public FrmPrincipal(IServiciosAplicacion servicios, Sesion sesion)
+        public FrmPrincipal()
         {
-            _servicios = servicios;
-            _sesion = sesion;
             InitializeComponent();
-
             _botonesMenu = new Dictionary<string, Button>(StringComparer.OrdinalIgnoreCase)
             {
                 ["inicio"] = btnInicio,
@@ -37,10 +34,17 @@ namespace ElAhorrador.Presentacion
                 ["salidas"] = btnSalidas,
                 ["ajustes"] = btnAjustes,
                 ["perdidas"] = btnPerdidas,
-                ["productos"] = btnCatalogos
+                ["productos"] = btnCatalogos,
+                ["administracion"] = btnAdministracion
             };
+        }
 
+        public FrmPrincipal(IServiciosAplicacion servicios, Sesion sesion) : this()
+        {
+            _servicios = servicios;
+            _sesion = sesion;
             btnCatalogos.Visible = _sesion.EsJefe;
+            btnAdministracion.Visible = _sesion.EsJefe;
 
             lblUsuario.Text = $"{_sesion.NombreCompleto}\r\n{_sesion.RolDescripcion}";
             lblEncabezado.Text = $"Almacén Central  |  Sesión activa: {_sesion.NombreUsuario} ({_sesion.RolDescripcion})";
@@ -61,10 +65,11 @@ namespace ElAhorrador.Presentacion
                 return;
             }
 
-            if (string.Equals(clave, "productos", StringComparison.OrdinalIgnoreCase) && !_sesion.EsJefe)
+            if ((string.Equals(clave, "productos", StringComparison.OrdinalIgnoreCase) ||
+                 string.Equals(clave, "administracion", StringComparison.OrdinalIgnoreCase)) && !_sesion.EsJefe)
             {
                 MessageBox.Show(
-                    "Solo el Jefe de Almacén tiene acceso al módulo de Catálogos.",
+                    "Solo el Jefe de Almacén tiene acceso a este módulo.",
                     "Acceso restringido",
                     MessageBoxButtons.OK,
                     MessageBoxIcon.Warning);
@@ -80,6 +85,7 @@ namespace ElAhorrador.Presentacion
             {
                 "inicio" => new UcInicio(_servicios, _sesion, NavegarA),
                 "productos" => new UcCatalogos(_servicios, _sesion),
+                "administracion" => new UcAdministracion(_servicios.Administracion, _sesion),
                 "entradas" => new UcEntradas(_servicios, _sesion),
                 "stock" => new UcStock(_servicios, _sesion),
                 "salidas" => new UcSalidas(_servicios, _sesion),
@@ -140,6 +146,7 @@ namespace ElAhorrador.Presentacion
         private void btnAjustes_Click(object? sender, EventArgs e) => NavegarA("ajustes");
         private void btnPerdidas_Click(object? sender, EventArgs e) => NavegarA("perdidas");
         private void btnCatalogos_Click(object? sender, EventArgs e) => NavegarA("productos");
+        private void btnAdministracion_Click(object? sender, EventArgs e) => NavegarA("administracion");
 
         private void btnCerrarSesion_Click(object? sender, EventArgs e)
         {

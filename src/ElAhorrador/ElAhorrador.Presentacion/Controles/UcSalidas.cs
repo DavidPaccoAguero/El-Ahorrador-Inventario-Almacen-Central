@@ -13,14 +13,14 @@ namespace ElAhorrador.Presentacion.Controles
 {
     public partial class UcSalidas : UserControl, IVistaOperativa
     {
-        private readonly IServiciosAplicacion _servicios;
-        private readonly Sesion _sesion;
+        private readonly IServiciosAplicacion _servicios = null!;
+        private readonly Sesion _sesion = null!;
         private readonly List<ItemDetalleSalida> _detalles = new();
         private readonly List<AsignacionGrupoSalida> _asignaciones = new();
 
         private PropuestaSalida? _propuestaActual;
         private int _numeroConfirmacionActual;
-        private bool _cargando;
+        private bool _cargando = true;
 
         public bool TieneCambiosSinGuardar =>
             _detalles.Count > 0 ||
@@ -28,39 +28,19 @@ namespace ElAhorrador.Presentacion.Controles
             !string.IsNullOrWhiteSpace(txtConductor.Text) ||
             !string.IsNullOrWhiteSpace(txtPlaca.Text);
 
-        public UcSalidas(IServiciosAplicacion servicios, Sesion sesion)
+        public UcSalidas()
+        {
+            InitializeComponent();
+        }
+
+        public UcSalidas(IServiciosAplicacion servicios, Sesion sesion) : this()
         {
             _servicios = servicios;
             _sesion = sesion;
-            InitializeComponent();
+            _cargando = false;
 
-            ConfigurarGrillas();
             CargarCatalogos();
             ActualizarNumeroConfirmacion();
-        }
-
-        private void ConfigurarGrillas()
-        {
-            UtilidadesUi.AplicarEstiloGrilla(dgvDetallesSalida);
-            dgvDetallesSalida.Columns.Clear();
-            dgvDetallesSalida.Columns.AddRange(new DataGridViewColumn[]
-            {
-                UtilidadesUi.ColumnaTexto(nameof(ItemDetalleSalida.DescripcionProducto), "Producto", 220),
-                UtilidadesUi.ColumnaTexto(nameof(ItemDetalleSalida.UnidadControl), "Unidad", 80, DataGridViewContentAlignment.MiddleCenter),
-                UtilidadesUi.ColumnaTexto(nameof(ItemDetalleSalida.CodigoUbicacion), "Ubicación", 85, DataGridViewContentAlignment.MiddleCenter),
-                UtilidadesUi.ColumnaTexto(nameof(ItemDetalleSalida.CantidadTexto), "Cantidad", 80, DataGridViewContentAlignment.MiddleRight),
-                UtilidadesUi.ColumnaTexto(nameof(ItemDetalleSalida.CriterioRotacion), "Rotación", 75, DataGridViewContentAlignment.MiddleCenter)
-            });
-
-            UtilidadesUi.AplicarEstiloGrilla(dgvAsignaciones);
-            dgvAsignaciones.Columns.Clear();
-            dgvAsignaciones.Columns.AddRange(new DataGridViewColumn[]
-            {
-                UtilidadesUi.ColumnaTexto(nameof(AsignacionGrupoSalida.GrupoLote), "Grupo / lote", 170),
-                UtilidadesUi.ColumnaTexto(nameof(AsignacionGrupoSalida.VencimientoTexto), "Vencimiento", 110, DataGridViewContentAlignment.MiddleCenter),
-                UtilidadesUi.ColumnaTexto(nameof(AsignacionGrupoSalida.HabilitadaTexto), "Habilitada", 95, DataGridViewContentAlignment.MiddleRight),
-                UtilidadesUi.ColumnaTexto(nameof(AsignacionGrupoSalida.AsignadaTexto), "Asignada", 95, DataGridViewContentAlignment.MiddleRight)
-            });
         }
 
         private void CargarCatalogos()
@@ -309,7 +289,7 @@ namespace ElAhorrador.Presentacion.Controles
                 }
             }
 
-            DateOnly fechaCorte = DateOnly.FromDateTime(dtpFechaCorte.Value.Date);
+            DateOnly fechaCorte = DateOnly.FromDateTime(DateTime.Today);
             bool errorConexion = false;
 
             PropuestaSalida propuesta = UtilidadesUi.EjecutarLecturaSegura(
@@ -407,7 +387,7 @@ namespace ElAhorrador.Presentacion.Controles
                 return;
             }
 
-            DateOnly fechaCorte = DateOnly.FromDateTime(dtpFechaCorte.Value.Date);
+            DateOnly fechaCorte = DateOnly.FromDateTime(DateTime.Today);
             var detallesEnviados = new List<ItemDetalleSalida>(_detalles);
 
             var comando = new ComandoSalida

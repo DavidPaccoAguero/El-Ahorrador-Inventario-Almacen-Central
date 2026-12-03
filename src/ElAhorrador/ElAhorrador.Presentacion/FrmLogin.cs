@@ -15,15 +15,19 @@ namespace ElAhorrador.Presentacion
 {
     public partial class FrmLogin : Form
     {
-        private readonly IServiciosAplicacion _servicios;
+        private readonly IServiciosAplicacion _servicios = null!;
         private bool _baseDatosLista;
 
         public Sesion? SesionIniciada { get; private set; }
 
-        public FrmLogin(IServiciosAplicacion servicios)
+        public FrmLogin()
+        {
+            InitializeComponent();
+        }
+
+        public FrmLogin(IServiciosAplicacion servicios) : this()
         {
             _servicios = servicios;
-            InitializeComponent();
         }
 
         private async void FrmLogin_Shown(object? sender, EventArgs e)
@@ -38,6 +42,11 @@ namespace ElAhorrador.Presentacion
 
         private async Task VerificarBaseDatosAsync()
         {
+            if (_servicios is null)
+            {
+                return;
+            }
+
             _baseDatosLista = false;
             btnIngresar.Enabled = false;
             btnReintentar.Visible = false;

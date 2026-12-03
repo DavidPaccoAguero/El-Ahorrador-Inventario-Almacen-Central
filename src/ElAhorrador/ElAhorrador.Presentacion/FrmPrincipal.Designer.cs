@@ -1,4 +1,4 @@
-﻿namespace ElAhorrador.Presentacion
+namespace ElAhorrador.Presentacion
 {
     partial class FrmPrincipal
     {
@@ -37,6 +37,7 @@
             btnAjustes = new Button();
             btnPerdidas = new Button();
             btnCatalogos = new Button();
+            btnAdministracion = new Button();
             lblUsuario = new Label();
             btnCerrarSesion = new Button();
             panelSuperior = new Panel();
@@ -58,6 +59,7 @@
             panelMenu.Controls.Add(btnAjustes);
             panelMenu.Controls.Add(btnPerdidas);
             panelMenu.Controls.Add(btnCatalogos);
+            panelMenu.Controls.Add(btnAdministracion);
             panelMenu.Controls.Add(lblUsuario);
             panelMenu.Controls.Add(btnCerrarSesion);
             panelMenu.Dock = DockStyle.Left;
@@ -196,6 +198,23 @@
             btnCatalogos.UseVisualStyleBackColor = false;
             btnCatalogos.Click += btnCatalogos_Click;
             // 
+            // btnAdministracion
+            //
+            btnAdministracion.BackColor = Color.FromArgb(24, 77, 59);
+            btnAdministracion.Cursor = Cursors.Hand;
+            btnAdministracion.FlatAppearance.BorderSize = 0;
+            btnAdministracion.FlatStyle = FlatStyle.Flat;
+            btnAdministracion.Font = new Font("Segoe UI", 10F);
+            btnAdministracion.ForeColor = Color.White;
+            btnAdministracion.Location = new Point(15, 419);
+            btnAdministracion.Name = "btnAdministracion";
+            btnAdministracion.Size = new Size(200, 40);
+            btnAdministracion.TabIndex = 8;
+            btnAdministracion.Text = "  Administración";
+            btnAdministracion.TextAlign = ContentAlignment.MiddleLeft;
+            btnAdministracion.UseVisualStyleBackColor = false;
+            btnAdministracion.Click += btnAdministracion_Click;
+            //
             // lblUsuario
             // 
             lblUsuario.Anchor = AnchorStyles.Bottom | AnchorStyles.Left;
@@ -205,7 +224,7 @@
             lblUsuario.Location = new Point(20, 565);
             lblUsuario.Name = "lblUsuario";
             lblUsuario.Size = new Size(53, 34);
-            lblUsuario.TabIndex = 8;
+            lblUsuario.TabIndex = 9;
             lblUsuario.Text = "Usuario\r\nRol";
             // 
             // btnCerrarSesion
@@ -220,7 +239,7 @@
             btnCerrarSesion.Location = new Point(20, 620);
             btnCerrarSesion.Name = "btnCerrarSesion";
             btnCerrarSesion.Size = new Size(190, 36);
-            btnCerrarSesion.TabIndex = 9;
+            btnCerrarSesion.TabIndex = 10;
             btnCerrarSesion.Text = "Cerrar sesión";
             btnCerrarSesion.UseVisualStyleBackColor = false;
             btnCerrarSesion.Click += btnCerrarSesion_Click;
@@ -302,6 +321,7 @@
         private Button btnAjustes;
         private Button btnPerdidas;
         private Button btnCatalogos;
+        private Button btnAdministracion;
         private Label lblUsuario;
         private Button btnCerrarSesion;
         private Panel panelSuperior;

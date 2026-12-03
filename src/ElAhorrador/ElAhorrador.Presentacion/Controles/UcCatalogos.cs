@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Drawing;
 using System.Windows.Forms;
@@ -17,8 +17,8 @@ namespace ElAhorrador.Presentacion.Controles
         private static readonly Color ColorTabInactivoBorde = Color.FromArgb(215, 222, 218);
         private static readonly Color ColorTabInactivoTexto = Color.FromArgb(60, 75, 68);
 
-        private readonly IServiciosAplicacion _servicios;
-        private readonly Sesion _sesion;
+        private readonly IServiciosAplicacion _servicios = null!;
+        private readonly Sesion _sesion = null!;
         private readonly Dictionary<string, Button> _botonesPestana;
 
         private Control? _subVistaActual;
@@ -27,20 +27,23 @@ namespace ElAhorrador.Presentacion.Controles
         public bool TieneCambiosSinGuardar =>
             _subVistaActual is IVistaOperativa vista && vista.TieneCambiosSinGuardar;
 
-        public UcCatalogos(IServiciosAplicacion servicios, Sesion sesion)
+        public UcCatalogos()
         {
-            _servicios = servicios;
-            _sesion = sesion;
             InitializeComponent();
-
-            btnTabZonasUbicaciones.Visible = false;
-            btnTabUnidades.Visible = false;
 
             _botonesPestana = new Dictionary<string, Button>(StringComparer.OrdinalIgnoreCase)
             {
                 ["productos"] = btnTabProductos,
-                ["categorias"] = btnTabCategorias
+                ["categorias"] = btnTabCategorias,
+                ["ubicaciones"] = btnTabZonasUbicaciones,
+                ["unidades"] = btnTabUnidades
             };
+        }
+
+        public UcCatalogos(IServiciosAplicacion servicios, Sesion sesion) : this()
+        {
+            _servicios = servicios;
+            _sesion = sesion;
 
             AbrirPestana("productos");
         }
@@ -52,7 +55,7 @@ namespace ElAhorrador.Presentacion.Controles
 
         private void AbrirPestana(string clave)
         {
-            if (string.Equals(_pestanaActual, clave, StringComparison.OrdinalIgnoreCase))
+            if (_servicios is null || string.Equals(_pestanaActual, clave, StringComparison.OrdinalIgnoreCase))
             {
                 return;
             }
@@ -66,6 +69,8 @@ namespace ElAhorrador.Presentacion.Controles
             {
                 "productos" => new UcProductos(_servicios, _sesion, ActualizarTitulo),
                 "categorias" => new UcCategorias(_servicios, _sesion, ActualizarTitulo),
+                "ubicaciones" => new UcMantenimiento(_servicios.Administracion, _sesion, true),
+                "unidades" => new UcMantenimiento(_servicios.Administracion, _sesion, false),
                 _ => null
             };
 
@@ -73,6 +78,9 @@ namespace ElAhorrador.Presentacion.Controles
             {
                 return;
             }
+
+            if (clave is "ubicaciones" or "unidades")
+                ActualizarTitulo("Catálogos del almacén");
 
             panelSubContenido.SuspendLayout();
             try

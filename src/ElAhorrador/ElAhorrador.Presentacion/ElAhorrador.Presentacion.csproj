@@ -1,4 +1,4 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
@@ -12,6 +12,21 @@
     <ProjectReference Include="..\ElAhorrador.Entidades\ElAhorrador.Entidades.csproj" />
     <ProjectReference Include="..\ElAhorrador.Negocio\ElAhorrador.Negocio.csproj" />
     <ProjectReference Include="..\ElAhorrador.Seguridad\ElAhorrador.Seguridad.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Compile Update="FrmLogin.cs;FrmPrincipal.cs;Controles\DialogoRegistro.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Update="Controles\UcAdministracion.cs;Controles\UcAjustes.cs;Controles\UcCatalogos.cs;Controles\UcCategorias.cs;Controles\UcEntradas.cs;Controles\UcInicio.cs;Controles\UcMantenimiento.cs;Controles\UcPerdidas.cs;Controles\UcProductos.cs;Controles\UcSalidas.cs;Controles\UcStock.cs;Controles\VistaCatalogo.cs;Controles\VistaCuentas.cs;Controles\VistaHistorial.cs;Controles\VistaRegistros.cs;Controles\VistaRevision.cs">
+      <SubType>UserControl</SubType>
+    </Compile>
+    <Compile Update="**\*.Designer.cs">
+      <DependentUpon>$([System.String]::Copy('%(Filename)').Replace('.Designer', '.cs'))</DependentUpon>
+    </Compile>
+    <EmbeddedResource Update="**\*.resx">
+      <DependentUpon>%(Filename).cs</DependentUpon>
+    </EmbeddedResource>
   </ItemGroup>
 
 </Project>

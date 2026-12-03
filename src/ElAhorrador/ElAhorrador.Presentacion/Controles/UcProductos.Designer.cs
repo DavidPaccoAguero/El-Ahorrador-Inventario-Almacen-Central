@@ -28,6 +28,9 @@
         /// </summary>
         private void InitializeComponent()
         {
+            DataGridViewCellStyle dataGridViewCellStyle1 = new DataGridViewCellStyle();
+            DataGridViewCellStyle dataGridViewCellStyle2 = new DataGridViewCellStyle();
+            DataGridViewCellStyle dataGridViewCellStyle3 = new DataGridViewCellStyle();
             panelVistaNuevoProducto = new Panel();
             lblAsociacionesDetalle = new Label();
             lblAsociacionesTitulo = new Label();
@@ -61,6 +64,12 @@
             lblBuscar = new Label();
             txtBuscarProducto = new TextBox();
             dgvProductos = new DataGridView();
+            colCodigo = new DataGridViewTextBoxColumn();
+            colNombre = new DataGridViewTextBoxColumn();
+            colNombreCategoria = new DataGridViewTextBoxColumn();
+            colNombreClasificacion = new DataGridViewTextBoxColumn();
+            colNombreConservacion = new DataGridViewTextBoxColumn();
+            colEstadoTexto = new DataGridViewTextBoxColumn();
             panelVistaNuevoProducto.SuspendLayout();
             panelVistaProductos.SuspendLayout();
             ((System.ComponentModel.ISupportInitialize)dgvProductos).BeginInit();
@@ -479,17 +488,91 @@
             dgvProductos.AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill;
             dgvProductos.BackgroundColor = Color.White;
             dgvProductos.BorderStyle = BorderStyle.None;
+            dgvProductos.AutoGenerateColumns = false;
+            dgvProductos.CellBorderStyle = DataGridViewCellBorderStyle.SingleHorizontal;
+            dgvProductos.ColumnHeadersBorderStyle = DataGridViewHeaderBorderStyle.None;
+            dataGridViewCellStyle1.BackColor = Color.FromArgb(232, 240, 235);
+            dataGridViewCellStyle1.Font = new Font("Segoe UI", 9.5F, FontStyle.Bold);
+            dataGridViewCellStyle1.ForeColor = Color.FromArgb(30, 45, 38);
+            dataGridViewCellStyle1.SelectionBackColor = Color.FromArgb(232, 240, 235);
+            dataGridViewCellStyle1.SelectionForeColor = Color.FromArgb(30, 45, 38);
+            dataGridViewCellStyle1.WrapMode = DataGridViewTriState.True;
+            dataGridViewCellStyle1.Alignment = DataGridViewContentAlignment.MiddleLeft;
+            dgvProductos.ColumnHeadersDefaultCellStyle = dataGridViewCellStyle1;
+            dgvProductos.ColumnHeadersHeight = 36;
             dgvProductos.ColumnHeadersHeightSizeMode = DataGridViewColumnHeadersHeightSizeMode.AutoSize;
+            dgvProductos.Columns.AddRange(new DataGridViewColumn[] { colCodigo, colNombre, colNombreCategoria, colNombreClasificacion, colNombreConservacion, colEstadoTexto });
+            dataGridViewCellStyle2.BackColor = Color.White;
+            dataGridViewCellStyle2.Font = new Font("Segoe UI", 10F);
+            dataGridViewCellStyle2.ForeColor = Color.FromArgb(45, 60, 52);
+            dataGridViewCellStyle2.SelectionBackColor = Color.FromArgb(238, 245, 241);
+            dataGridViewCellStyle2.SelectionForeColor = Color.FromArgb(24, 77, 59);
+            dataGridViewCellStyle2.WrapMode = DataGridViewTriState.False;
+            dataGridViewCellStyle2.Alignment = DataGridViewContentAlignment.MiddleLeft;
+            dgvProductos.DefaultCellStyle = dataGridViewCellStyle2;
+            dgvProductos.EnableHeadersVisualStyles = false;
             dgvProductos.Font = new Font("Segoe UI", 10F);
+            dgvProductos.GridColor = Color.FromArgb(234, 238, 236);
             dgvProductos.Location = new Point(10, 66);
             dgvProductos.MultiSelect = false;
             dgvProductos.Name = "dgvProductos";
             dgvProductos.ReadOnly = true;
             dgvProductos.RowHeadersVisible = false;
+            dgvProductos.RowTemplate.Height = 34;
             dgvProductos.SelectionMode = DataGridViewSelectionMode.FullRowSelect;
             dgvProductos.Size = new Size(860, 354);
             dgvProductos.TabIndex = 3;
             dgvProductos.SelectionChanged += dgvProductos_SelectionChanged;
+            //
+            // colCodigo
+            //
+            colCodigo.DataPropertyName = "Codigo";
+            colCodigo.FillWeight = 75F;
+            colCodigo.HeaderText = "Código";
+            colCodigo.Name = "colCodigo";
+            colCodigo.ReadOnly = true;
+            //
+            // colNombre
+            //
+            colNombre.DataPropertyName = "Nombre";
+            colNombre.FillWeight = 170F;
+            colNombre.HeaderText = "Producto";
+            colNombre.Name = "colNombre";
+            colNombre.ReadOnly = true;
+            //
+            // colNombreCategoria
+            //
+            colNombreCategoria.DataPropertyName = "NombreCategoria";
+            colNombreCategoria.FillWeight = 110F;
+            colNombreCategoria.HeaderText = "Categoría";
+            colNombreCategoria.Name = "colNombreCategoria";
+            colNombreCategoria.ReadOnly = true;
+            //
+            // colNombreClasificacion
+            //
+            colNombreClasificacion.DataPropertyName = "NombreClasificacion";
+            colNombreClasificacion.FillWeight = 115F;
+            colNombreClasificacion.HeaderText = "Clasificación";
+            colNombreClasificacion.Name = "colNombreClasificacion";
+            colNombreClasificacion.ReadOnly = true;
+            //
+            // colNombreConservacion
+            //
+            colNombreConservacion.DataPropertyName = "NombreConservacion";
+            colNombreConservacion.FillWeight = 95F;
+            colNombreConservacion.HeaderText = "Conservación";
+            colNombreConservacion.Name = "colNombreConservacion";
+            colNombreConservacion.ReadOnly = true;
+            //
+            // colEstadoTexto
+            //
+            colEstadoTexto.DataPropertyName = "EstadoTexto";
+            dataGridViewCellStyle3.Alignment = DataGridViewContentAlignment.MiddleCenter;
+            colEstadoTexto.DefaultCellStyle = dataGridViewCellStyle3;
+            colEstadoTexto.FillWeight = 70F;
+            colEstadoTexto.HeaderText = "Estado";
+            colEstadoTexto.Name = "colEstadoTexto";
+            colEstadoTexto.ReadOnly = true;
             // 
             // UcProductos
             // 
@@ -543,5 +626,11 @@
         private Label lblBuscar;
         private TextBox txtBuscarProducto;
         private DataGridView dgvProductos;
+        private DataGridViewTextBoxColumn colCodigo;
+        private DataGridViewTextBoxColumn colNombre;
+        private DataGridViewTextBoxColumn colNombreCategoria;
+        private DataGridViewTextBoxColumn colNombreClasificacion;
+        private DataGridViewTextBoxColumn colNombreConservacion;
+        private DataGridViewTextBoxColumn colEstadoTexto;
     }
 }

@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Drawing;
 using System.Windows.Forms;
@@ -18,47 +18,25 @@ namespace ElAhorrador.Presentacion.Controles
             public string Texto { get; set; } = string.Empty;
         }
 
-        private readonly IServiciosAplicacion _servicios;
-        private readonly Sesion _sesion;
+        private readonly IServiciosAplicacion _servicios = null!;
+        private readonly Sesion _sesion = null!;
         private bool _cargando;
-
+        private const int TamanoPagina = 100;
+        private int _pagina = 1;
+        private FiltroStock? _filtro;
         public bool TieneCambiosSinGuardar => false;
 
-        public UcStock(IServiciosAplicacion servicios, Sesion sesion)
+        public UcStock()
+        {
+            InitializeComponent();
+        }
+
+        public UcStock(IServiciosAplicacion servicios, Sesion sesion) : this()
         {
             _servicios = servicios;
             _sesion = sesion;
-            InitializeComponent();
-
-            ConfigurarGrillas();
             CargarCatalogos();
             ConsultarExistencias();
-        }
-
-        private void ConfigurarGrillas()
-        {
-            UtilidadesUi.AplicarEstiloGrilla(dgvExistencias);
-            dgvExistencias.Columns.Clear();
-            dgvExistencias.Columns.AddRange(new DataGridViewColumn[]
-            {
-                UtilidadesUi.ColumnaTexto(nameof(FilaStock.NombreProducto), "Producto", 210),
-                UtilidadesUi.ColumnaTexto(nameof(FilaStock.UnidadControl), "Unidad", 85, DataGridViewContentAlignment.MiddleCenter),
-                UtilidadesUi.ColumnaTexto(nameof(FilaStock.CodigoUbicacion), "Ubicación", 90, DataGridViewContentAlignment.MiddleCenter),
-                UtilidadesUi.ColumnaTexto(nameof(FilaStock.RegistradaTexto), "Registrada", 90, DataGridViewContentAlignment.MiddleRight),
-                UtilidadesUi.ColumnaTexto(nameof(FilaStock.HabilitadaTexto), "Habilitada", 90, DataGridViewContentAlignment.MiddleRight)
-            });
-
-            UtilidadesUi.AplicarEstiloGrilla(dgvGrupos);
-            dgvGrupos.Columns.Clear();
-            dgvGrupos.Columns.AddRange(new DataGridViewColumn[]
-            {
-                UtilidadesUi.ColumnaTexto(nameof(FilaGrupoStock.GrupoLote), "Grupo / lote", 130),
-                UtilidadesUi.ColumnaTexto(nameof(FilaGrupoStock.RecepcionTexto), "Recepción", 90, DataGridViewContentAlignment.MiddleCenter),
-                UtilidadesUi.ColumnaTexto(nameof(FilaGrupoStock.VencimientoTexto), "Vencimiento", 95, DataGridViewContentAlignment.MiddleCenter),
-                UtilidadesUi.ColumnaTexto(nameof(FilaGrupoStock.VerificacionTexto), "Verificación", 95, DataGridViewContentAlignment.MiddleCenter),
-                UtilidadesUi.ColumnaTexto(nameof(FilaGrupoStock.CantidadTexto), "Cantidad", 80, DataGridViewContentAlignment.MiddleRight),
-                UtilidadesUi.ColumnaTexto(nameof(FilaGrupoStock.CondicionDespacho), "Condición", 155)
-            });
         }
 
         private void CargarCatalogos()
@@ -131,28 +109,39 @@ namespace ElAhorrador.Presentacion.Controles
             }
         }
 
-        private void ConsultarExistencias()
+        private void ConsultarExistencias(int pagina = 1, bool aplicarFiltros = true)
         {
-            int? idProducto = cboFiltroProducto.SelectedItem is OpcionFiltro fp ? fp.Id : null;
-            int? idUbicacion = cboFiltroUbicacion.SelectedItem is OpcionFiltro fu ? fu.Id : null;
-
-            var filtro = new FiltroStock
+            if (aplicarFiltros || _filtro is null)
             {
-                IdProducto = idProducto,
-                IdUbicacion = idUbicacion,
-                FechaCorte = DateOnly.FromDateTime(dtpFechaCorte.Value.Date),
-                Pagina = 1,
-                TamanoPagina = 200
-            };
+                _filtro = new FiltroStock
+                {
+                    IdProducto = (cboFiltroProducto.SelectedItem as OpcionFiltro)?.Id,
+                    IdUbicacion = (cboFiltroUbicacion.SelectedItem as OpcionFiltro)?.Id,
+                    FechaCorte = DateOnly.FromDateTime(dtpFechaCorte.Value),
+                    TamanoPagina = TamanoPagina
+                };
+            }
+            _filtro.Pagina = pagina;
 
-            List<FilaStock> existencias = UtilidadesUi.EjecutarLecturaSegura(
-                nameof(ConsultarExistencias),
-                () => _servicios.Inventario.ConsultarExistencias(_sesion, filtro),
-                new List<FilaStock>());
+            List<FilaStock>? existencias = UtilidadesUi.EjecutarLecturaSegura<List<FilaStock>?>(
+                nameof(ConsultarExistencias), () => _servicios.Inventario.ConsultarExistencias(_sesion, _filtro), null);
+            if (existencias is null)
+                return;
+            if (existencias.Count == 0 && pagina > 1)
+            {
+                ConsultarExistencias();
+                return;
+            }
 
-            dgvExistencias.DataSource = null;
+            _pagina = pagina;
+            int total = existencias.FirstOrDefault()?.TotalFilas ?? 0;
+            int paginas = Math.Max(1, (int)Math.Ceiling((double)total / TamanoPagina));
+            lblPagina.Text = $"Página {pagina} de {paginas} · {total} existencias";
+            btnAnterior.Enabled = pagina > 1;
+            btnSiguiente.Enabled = pagina < paginas;
+            _cargando = true;
             dgvExistencias.DataSource = existencias;
-
+            _cargando = false;
             CargarGruposDeSeleccion();
         }
 
@@ -165,7 +154,7 @@ namespace ElAhorrador.Presentacion.Controles
                 return;
             }
 
-            DateOnly fechaCorte = DateOnly.FromDateTime(dtpFechaCorte.Value.Date);
+            DateOnly fechaCorte = _filtro?.FechaCorte ?? DateOnly.FromDateTime(dtpFechaCorte.Value);
             List<FilaGrupoStock> grupos = UtilidadesUi.EjecutarLecturaSegura(
                 nameof(CargarGruposDeSeleccion),
                 () => _servicios.Inventario.ConsultarGrupos(_sesion, fila.IdExistencia, fechaCorte, chkSoloConSaldo.Checked),
@@ -180,6 +169,10 @@ namespace ElAhorrador.Presentacion.Controles
         {
             ConsultarExistencias();
         }
+
+        private void btnAnterior_Click(object? sender, EventArgs e) => ConsultarExistencias(_pagina - 1, false);
+
+        private void btnSiguiente_Click(object? sender, EventArgs e) => ConsultarExistencias(_pagina + 1, false);
 
         private void dgvExistencias_SelectionChanged(object? sender, EventArgs e)
         {

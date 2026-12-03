@@ -28,6 +28,9 @@
         /// </summary>
         private void InitializeComponent()
         {
+            DataGridViewCellStyle dataGridViewCellStyle1 = new DataGridViewCellStyle();
+            DataGridViewCellStyle dataGridViewCellStyle2 = new DataGridViewCellStyle();
+            DataGridViewCellStyle dataGridViewCellStyle3 = new DataGridViewCellStyle();
             panelVistaFormularioCat = new Panel();
             lblReglaJerarquiaCat = new Label();
             btnCancelarCat = new Button();
@@ -44,6 +47,11 @@
             btnCambiarEstadoCat = new Button();
             btnModificarCat = new Button();
             dgvCategorias = new DataGridView();
+            colNombre = new DataGridViewTextBoxColumn();
+            colCategoriaSuperiorTexto = new DataGridViewTextBoxColumn();
+            colNombreClasificacion = new DataGridViewTextBoxColumn();
+            colDescripcion = new DataGridViewTextBoxColumn();
+            colEstadoTexto = new DataGridViewTextBoxColumn();
             btnNuevaCategoria = new Button();
             txtBuscarCategoria = new TextBox();
             lblBuscarCat = new Label();
@@ -259,17 +267,83 @@
             dgvCategorias.AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill;
             dgvCategorias.BackgroundColor = Color.White;
             dgvCategorias.BorderStyle = BorderStyle.None;
+            dgvCategorias.AutoGenerateColumns = false;
+            dgvCategorias.CellBorderStyle = DataGridViewCellBorderStyle.SingleHorizontal;
+            dgvCategorias.ColumnHeadersBorderStyle = DataGridViewHeaderBorderStyle.None;
+            dataGridViewCellStyle1.BackColor = Color.FromArgb(232, 240, 235);
+            dataGridViewCellStyle1.Font = new Font("Segoe UI", 9.5F, FontStyle.Bold);
+            dataGridViewCellStyle1.ForeColor = Color.FromArgb(30, 45, 38);
+            dataGridViewCellStyle1.SelectionBackColor = Color.FromArgb(232, 240, 235);
+            dataGridViewCellStyle1.SelectionForeColor = Color.FromArgb(30, 45, 38);
+            dataGridViewCellStyle1.WrapMode = DataGridViewTriState.True;
+            dataGridViewCellStyle1.Alignment = DataGridViewContentAlignment.MiddleLeft;
+            dgvCategorias.ColumnHeadersDefaultCellStyle = dataGridViewCellStyle1;
+            dgvCategorias.ColumnHeadersHeight = 36;
             dgvCategorias.ColumnHeadersHeightSizeMode = DataGridViewColumnHeadersHeightSizeMode.AutoSize;
+            dgvCategorias.Columns.AddRange(new DataGridViewColumn[] { colNombre, colCategoriaSuperiorTexto, colNombreClasificacion, colDescripcion, colEstadoTexto });
+            dataGridViewCellStyle2.BackColor = Color.White;
+            dataGridViewCellStyle2.Font = new Font("Segoe UI", 10F);
+            dataGridViewCellStyle2.ForeColor = Color.FromArgb(45, 60, 52);
+            dataGridViewCellStyle2.SelectionBackColor = Color.FromArgb(238, 245, 241);
+            dataGridViewCellStyle2.SelectionForeColor = Color.FromArgb(24, 77, 59);
+            dataGridViewCellStyle2.WrapMode = DataGridViewTriState.False;
+            dataGridViewCellStyle2.Alignment = DataGridViewContentAlignment.MiddleLeft;
+            dgvCategorias.DefaultCellStyle = dataGridViewCellStyle2;
+            dgvCategorias.EnableHeadersVisualStyles = false;
             dgvCategorias.Font = new Font("Segoe UI", 10F);
+            dgvCategorias.GridColor = Color.FromArgb(234, 238, 236);
             dgvCategorias.Location = new Point(10, 66);
             dgvCategorias.MultiSelect = false;
             dgvCategorias.Name = "dgvCategorias";
             dgvCategorias.ReadOnly = true;
             dgvCategorias.RowHeadersVisible = false;
+            dgvCategorias.RowTemplate.Height = 34;
             dgvCategorias.SelectionMode = DataGridViewSelectionMode.FullRowSelect;
             dgvCategorias.Size = new Size(860, 354);
             dgvCategorias.TabIndex = 3;
             dgvCategorias.SelectionChanged += dgvCategorias_SelectionChanged;
+            //
+            // colNombre
+            //
+            colNombre.DataPropertyName = "Nombre";
+            colNombre.FillWeight = 170F;
+            colNombre.HeaderText = "Categoría";
+            colNombre.Name = "colNombre";
+            colNombre.ReadOnly = true;
+            //
+            // colCategoriaSuperiorTexto
+            //
+            colCategoriaSuperiorTexto.DataPropertyName = "CategoriaSuperiorTexto";
+            colCategoriaSuperiorTexto.FillWeight = 145F;
+            colCategoriaSuperiorTexto.HeaderText = "Categoría superior";
+            colCategoriaSuperiorTexto.Name = "colCategoriaSuperiorTexto";
+            colCategoriaSuperiorTexto.ReadOnly = true;
+            //
+            // colNombreClasificacion
+            //
+            colNombreClasificacion.DataPropertyName = "NombreClasificacion";
+            colNombreClasificacion.FillWeight = 140F;
+            colNombreClasificacion.HeaderText = "Clasificación";
+            colNombreClasificacion.Name = "colNombreClasificacion";
+            colNombreClasificacion.ReadOnly = true;
+            //
+            // colDescripcion
+            //
+            colDescripcion.DataPropertyName = "Descripcion";
+            colDescripcion.FillWeight = 230F;
+            colDescripcion.HeaderText = "Descripción";
+            colDescripcion.Name = "colDescripcion";
+            colDescripcion.ReadOnly = true;
+            //
+            // colEstadoTexto
+            //
+            colEstadoTexto.DataPropertyName = "EstadoTexto";
+            dataGridViewCellStyle3.Alignment = DataGridViewContentAlignment.MiddleCenter;
+            colEstadoTexto.DefaultCellStyle = dataGridViewCellStyle3;
+            colEstadoTexto.FillWeight = 75F;
+            colEstadoTexto.HeaderText = "Estado";
+            colEstadoTexto.Name = "colEstadoTexto";
+            colEstadoTexto.ReadOnly = true;
             // 
             // btnNuevaCategoria
             // 
@@ -333,6 +407,11 @@
         private TextBox txtBuscarCategoria;
         private Button btnNuevaCategoria;
         private DataGridView dgvCategorias;
+        private DataGridViewTextBoxColumn colNombre;
+        private DataGridViewTextBoxColumn colCategoriaSuperiorTexto;
+        private DataGridViewTextBoxColumn colNombreClasificacion;
+        private DataGridViewTextBoxColumn colDescripcion;
+        private DataGridViewTextBoxColumn colEstadoTexto;
         private Button btnModificarCat;
         private Button btnCambiarEstadoCat;
         private Panel panelVistaFormularioCat;

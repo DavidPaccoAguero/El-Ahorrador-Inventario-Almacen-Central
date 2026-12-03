@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Drawing;
 using System.Windows.Forms;
@@ -16,12 +16,12 @@ namespace ElAhorrador.Presentacion.Controles
         private const string TextoNoCorresponde = "No corresponde";
         private static readonly Color ColorSoloLectura = Color.FromArgb(232, 240, 235);
 
-        private readonly IServiciosAplicacion _servicios;
-        private readonly Sesion _sesion;
+        private readonly IServiciosAplicacion _servicios = null!;
+        private readonly Sesion _sesion = null!;
         private readonly List<DetalleEntrada> _detalles = new();
 
         private int _numeroConfirmacionActual;
-        private bool _cargando;
+        private bool _cargando = true;
 
         public bool TieneCambiosSinGuardar =>
             _detalles.Count > 0 ||
@@ -29,35 +29,21 @@ namespace ElAhorrador.Presentacion.Controles
             !string.IsNullOrWhiteSpace(txtPlaca.Text) ||
             !string.IsNullOrWhiteSpace(txtObservaciones.Text);
 
-        public UcEntradas(IServiciosAplicacion servicios, Sesion sesion)
+        public UcEntradas()
+        {
+            InitializeComponent();
+        }
+
+        public UcEntradas(IServiciosAplicacion servicios, Sesion sesion) : this()
         {
             _servicios = servicios;
             _sesion = sesion;
-            InitializeComponent();
+            _cargando = false;
 
-            ConfigurarGrilla();
             CargarCatalogosIniciales();
             ActualizarNumeroConfirmacion();
             ActualizarEstadoCamposAceptacion();
             ActualizarResumenIncidencia();
-        }
-
-        private void ConfigurarGrilla()
-        {
-            UtilidadesUi.AplicarEstiloGrilla(dgvDetalles);
-            dgvDetalles.Columns.Clear();
-            dgvDetalles.Columns.AddRange(new DataGridViewColumn[]
-            {
-                UtilidadesUi.ColumnaTexto(nameof(DetalleEntrada.Renglon), "#", 35, DataGridViewContentAlignment.MiddleCenter),
-                UtilidadesUi.ColumnaTexto(nameof(DetalleEntrada.DescripcionProducto), "Producto", 160),
-                UtilidadesUi.ColumnaTexto(nameof(DetalleEntrada.UnidadControl), "Unidad", 65, DataGridViewContentAlignment.MiddleCenter),
-                UtilidadesUi.ColumnaTexto(nameof(DetalleEntrada.CodigoUbicacion), "Ubicación", 75, DataGridViewContentAlignment.MiddleCenter),
-                UtilidadesUi.ColumnaTexto(nameof(DetalleEntrada.EsperadaTexto), "Esperada", 65, DataGridViewContentAlignment.MiddleRight),
-                UtilidadesUi.ColumnaTexto(nameof(DetalleEntrada.RecibidaTexto), "Recibida", 65, DataGridViewContentAlignment.MiddleRight),
-                UtilidadesUi.ColumnaTexto(nameof(DetalleEntrada.AceptadaTexto), "Aceptada", 65, DataGridViewContentAlignment.MiddleRight),
-                UtilidadesUi.ColumnaTexto(nameof(DetalleEntrada.LoteTexto), "Lote", 85),
-                UtilidadesUi.ColumnaTexto(nameof(DetalleEntrada.VencimientoTexto), "Vencimiento", 85, DataGridViewContentAlignment.MiddleCenter)
-            });
         }
 
         private void CargarCatalogosIniciales()
@@ -184,7 +170,7 @@ namespace ElAhorrador.Presentacion.Controles
             decimal minPositivo = decimales == 0 ? 1m : 0.001m;
 
             UtilidadesUi.ConfigurarNumericoPorDecimales(nudEsperada, decimales, minPositivo, 999999m);
-            UtilidadesUi.ConfigurarNumericoPorDecimales(nudRecibida, decimales, minPositivo, 999999m);
+            UtilidadesUi.ConfigurarNumericoPorDecimales(nudRecibida, decimales, 0m, 999999m);
             UtilidadesUi.ConfigurarNumericoPorDecimales(nudAceptada, decimales, 0m, 999999m);
             ActualizarEstadoCamposAceptacion();
             ActualizarResumenIncidencia();
@@ -267,56 +253,13 @@ namespace ElAhorrador.Presentacion.Controles
                 return ("Operación completada", resultado.Mensaje);
             }
 
-            byte decimalesResumen = 0;
-            decimal totalRecibida = 0m;
-            decimal totalAceptada = 0m;
-            decimal totalFaltante = 0m;
-            decimal totalNoAceptada = 0m;
-
-            foreach (DetalleEntrada detalle in detalles)
-            {
-                if (detalle.DecimalesPermitidos > 0)
-                {
-                    decimalesResumen = 3;
-                }
-
-                totalRecibida += detalle.CantidadRecibida;
-                totalAceptada += detalle.CantidadAceptada;
-                totalFaltante += detalle.CalcularFaltante();
-                totalNoAceptada += detalle.CalcularNoAceptada();
-            }
-
-            string recTxt = UnidadMedida.FormatearCantidad(totalRecibida, decimalesResumen);
-            string acepTxt = UnidadMedida.FormatearCantidad(totalAceptada, decimalesResumen);
-
-            if (totalAceptada == 0m)
-            {
-                return (
-                    "Recepción no aceptada registrada",
-                    $"Entrada {resultado.CodigoFormateado}: se guardaron {recTxt} recibidas, 0 aceptadas y sus incidencias.\nNo se incorporaron existencias.");
-            }
-
-            var incidencias = new List<string>();
-            if (totalFaltante > 0m)
-            {
-                incidencias.Add($"{UnidadMedida.FormatearCantidad(totalFaltante, decimalesResumen)} faltantes");
-            }
-
-            if (totalNoAceptada > 0m)
-            {
-                incidencias.Add($"{UnidadMedida.FormatearCantidad(totalNoAceptada, decimalesResumen)} no aceptadas");
-            }
-
-            if (incidencias.Count > 0)
-            {
-                return (
-                    "Operación completada",
-                    $"Entrada {resultado.CodigoFormateado} registrada: {acepTxt} aceptadas y {string.Join(" y ", incidencias)} registradas como incidencia.");
-            }
-
-            return (
-                "Operación completada",
-                $"Entrada {resultado.CodigoFormateado} registrada correctamente ({acepTxt} aceptadas, verificación conforme).");
+            int aceptados = detalles.Count(detalle => detalle.CantidadAceptada > 0);
+            int conIncidencia = detalles.Count(detalle =>
+                detalle.CalcularFaltante() > 0 || detalle.CalcularNoAceptada() > 0 ||
+                !string.IsNullOrWhiteSpace(detalle.ObservacionIncidencia));
+            string resumen = $"Entrada {resultado.CodigoFormateado} registrada. " +
+                $"Renglones con aceptación: {aceptados} de {detalles.Count}. Con incidencias: {conIncidencia}.";
+            return ("Recepción registrada", resumen);
         }
 
         private void cboTipoEntrada_SelectedIndexChanged(object? sender, EventArgs e)
@@ -379,7 +322,7 @@ namespace ElAhorrador.Presentacion.Controles
             }
 
             bool sinAceptacion = nudAceptada.Value == 0m;
-            DateOnly fechaCorte = DateOnly.FromDateTime(dtpFechaCorte.Value.Date);
+            DateOnly fechaCorte = DateOnly.FromDateTime(DateTime.Today);
             DateOnly? vencimiento = null;
             bool vencimientoComprobado = false;
             string? lote = null;
@@ -482,7 +425,7 @@ namespace ElAhorrador.Presentacion.Controles
                 Conductor = txtConductor.Text.Trim(),
                 Placa = txtPlaca.Text.Trim().ToUpperInvariant(),
                 Observaciones = string.IsNullOrWhiteSpace(txtObservaciones.Text) ? null : txtObservaciones.Text.Trim(),
-                FechaCorte = DateOnly.FromDateTime(dtpFechaCorte.Value.Date),
+                FechaCorte = DateOnly.FromDateTime(DateTime.Today),
                 Detalles = detallesEnviados
             };
 

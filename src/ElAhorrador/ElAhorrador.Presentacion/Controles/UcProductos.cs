@@ -13,12 +13,12 @@ namespace ElAhorrador.Presentacion.Controles
 {
     public partial class UcProductos : UserControl, IVistaOperativa
     {
-        private readonly IServiciosAplicacion _servicios;
-        private readonly Sesion _sesion;
+        private readonly IServiciosAplicacion _servicios = null!;
+        private readonly Sesion _sesion = null!;
         private readonly Action<string>? _actualizarTitulo;
 
-        private bool _cargandoCombos;
-        private bool _cargandoGrilla;
+        private bool _cargandoCombos = true;
+        private bool _cargandoGrilla = true;
         private Producto? _productoEnEdicion;
         private List<Existencia> _existenciasEnEdicion = new();
         private List<Ubicacion> _ubicacionesActivas = new();
@@ -54,17 +54,22 @@ namespace ElAhorrador.Presentacion.Controles
             }
         }
 
+        public UcProductos()
+        {
+            InitializeComponent();
+        }
+
         public UcProductos(
             IServiciosAplicacion servicios,
             Sesion sesion,
-            Action<string>? actualizarTitulo = null)
+            Action<string>? actualizarTitulo = null) : this()
         {
             _servicios = servicios;
             _sesion = sesion;
             _actualizarTitulo = actualizarTitulo;
-            InitializeComponent();
+            _cargandoCombos = false;
+            _cargandoGrilla = false;
 
-            ConfigurarGrilla();
             btnNuevoProducto.Visible = _sesion.EsJefe;
             btnModificarProducto.Visible = _sesion.EsJefe;
             btnCambiarEstadoProducto.Visible = _sesion.EsJefe;
@@ -74,21 +79,6 @@ namespace ElAhorrador.Presentacion.Controles
             _actualizarTitulo?.Invoke("Gestionar productos");
 
             CargarProductos();
-        }
-
-        private void ConfigurarGrilla()
-        {
-            UtilidadesUi.AplicarEstiloGrilla(dgvProductos);
-            dgvProductos.Columns.Clear();
-            dgvProductos.Columns.AddRange(new DataGridViewColumn[]
-            {
-                UtilidadesUi.ColumnaTexto(nameof(Producto.Codigo), "Código", 75),
-                UtilidadesUi.ColumnaTexto(nameof(Producto.Nombre), "Producto", 170),
-                UtilidadesUi.ColumnaTexto(nameof(Producto.NombreCategoria), "Categoría", 110),
-                UtilidadesUi.ColumnaTexto(nameof(Producto.NombreClasificacion), "Clasificación", 115),
-                UtilidadesUi.ColumnaTexto(nameof(Producto.NombreConservacion), "Conservación", 95),
-                UtilidadesUi.ColumnaTexto(nameof(Producto.EstadoTexto), "Estado", 70, DataGridViewContentAlignment.MiddleCenter)
-            });
         }
 
         private void CargarProductos(int? idProductoSeleccionar = null)
