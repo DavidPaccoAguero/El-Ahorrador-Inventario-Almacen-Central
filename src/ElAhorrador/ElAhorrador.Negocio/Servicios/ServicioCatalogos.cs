@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using ElAhorrador.Datos.Contratos;
@@ -328,7 +328,8 @@ namespace ElAhorrador.Negocio.Servicios
 
             if (datos.IdCategoriaSuperior.HasValue)
             {
-                Categoria? padre = BuscarCategoriaPorId(_repositorio.ListarCategorias(true), datos.IdCategoriaSuperior.Value);
+                List<Categoria> categoriasActivas = _repositorio.ListarCategorias(true);
+                Categoria? padre = BuscarCategoriaPorId(categoriasActivas, datos.IdCategoriaSuperior.Value);
                 if (padre == null)
                 {
                     return ResultadoRegistro.Fallo("Seleccione una categoría superior activa válida.");
@@ -337,6 +338,11 @@ namespace ElAhorrador.Negocio.Servicios
                 if (datos.IdClasificacion != padre.IdClasificacion)
                 {
                     return ResultadoRegistro.Fallo("La subcategoría debe heredar la misma clasificación que su categoría superior.");
+                }
+
+                if (GeneraCicloJerarquia(categoriasActivas, datos.IdCategoria, datos.IdCategoriaSuperior.Value))
+                {
+                    return ResultadoRegistro.Fallo("La categoría superior seleccionada generaría una referencia circular en la jerarquía.");
                 }
             }
             else if (datos.IdClasificacion <= 0)
@@ -360,6 +366,25 @@ namespace ElAhorrador.Negocio.Servicios
             }
 
             return _repositorio.CambiarEstadoCategoria(sesion.IdUsuario, idCategoria, nuevoEstado);
+        }
+
+        private static bool GeneraCicloJerarquia(List<Categoria> categorias, int idCategoriaEditada, int idCategoriaSuperior)
+        {
+            var visitadas = new HashSet<int>();
+            int? actual = idCategoriaSuperior;
+
+            while (actual.HasValue && visitadas.Add(actual.Value))
+            {
+                if (actual.Value == idCategoriaEditada)
+                {
+                    return true;
+                }
+
+                Categoria? nodo = BuscarCategoriaPorId(categorias, actual.Value);
+                actual = nodo?.IdCategoriaSuperior;
+            }
+
+            return false;
         }
 
         private static Categoria? BuscarCategoriaPorId(List<Categoria> categorias, int idCategoria)
