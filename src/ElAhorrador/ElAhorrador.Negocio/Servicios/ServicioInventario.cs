@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Text;
 using System.Globalization;
@@ -306,6 +306,36 @@ namespace ElAhorrador.Negocio.Servicios
                 comando.Asignaciones == null || comando.Asignaciones.Count == 0)
             {
                 return ResultadoRegistro.Fallo("Agregue al menos un ítem con su propuesta FEFO/FIFO antes de confirmar.");
+            }
+
+            var existenciasEnDetalle = new HashSet<int>();
+            foreach (ItemDetalleSalida itemDetalle in comando.Detalles)
+            {
+                existenciasEnDetalle.Add(itemDetalle.IdExistencia);
+            }
+
+            var paresAsignacion = new HashSet<(int IdExistencia, int IdGrupo)>();
+            foreach (AsignacionGrupoSalida asignacion in comando.Asignaciones)
+            {
+                if (asignacion.IdGrupo <= 0 || asignacion.CantidadAsignada <= 0m)
+                {
+                    return ResultadoRegistro.Fallo("Todas las asignaciones por grupo deben tener un grupo válido y una cantidad positiva.");
+                }
+
+                if (!existenciasEnDetalle.Contains(asignacion.IdExistencia))
+                {
+                    return ResultadoRegistro.Fallo("Una asignación de grupo corresponde a una existencia no incluida en el detalle de la salida.");
+                }
+
+                if (!paresAsignacion.Add((asignacion.IdExistencia, asignacion.IdGrupo)))
+                {
+                    return ResultadoRegistro.Fallo("No se permiten asignaciones duplicadas para el mismo grupo dentro de una salida.");
+                }
+
+                if (!UnidadMedida.EsPrecisionValida(asignacion.CantidadAsignada, asignacion.DecimalesPermitidos))
+                {
+                    return ResultadoRegistro.Fallo("La cantidad asignada a un grupo no respeta los decimales permitidos de su unidad.");
+                }
             }
 
             var existenciasVistas = new HashSet<int>();
