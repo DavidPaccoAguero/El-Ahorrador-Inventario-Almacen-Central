@@ -14,7 +14,7 @@ namespace ElAhorrador.Datos.Repositorios
         private readonly ConexionSql _conexionSql;
         private readonly bool _inicializarSiFalta;
 
-        public RepositorioSistemaSql(ConexionSql conexionSql, bool inicializarSiFalta)
+        public RepositorioSistemaSql(ConexionSql conexionSql, bool inicializarSiFalta = false)
         {
             _conexionSql = conexionSql;
             _inicializarSiFalta = inicializarSiFalta;
@@ -53,7 +53,7 @@ namespace ElAhorrador.Datos.Repositorios
                     return new ResultadoSaludSistema
                     {
                         Exito = false,
-                        Mensaje = "Actualice la base a la versión 13 con el instalador de la carpeta db."
+                        Mensaje = "La base de datos no corresponde al esquema versión 13. Reinicie la aplicación para completar la actualización automática."
                     };
                 }
 

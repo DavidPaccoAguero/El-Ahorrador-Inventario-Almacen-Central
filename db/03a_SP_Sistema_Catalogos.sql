@@ -8,7 +8,7 @@ BEGIN
     SET NOCOUNT ON;
 
     IF OBJECT_ID(N'dbo.VersionEsquema',N'U') IS NULL
-        THROW 50100, N'Actualice la base con db/Instalar.ps1 antes de ingresar.', 1;
+        THROW 50100, N'La base de datos no cuenta con la tabla VersionEsquema (esquema v13). Reinicie la aplicación para actualizar automáticamente.', 1;
 
     SELECT
         DB_NAME() AS BaseDatos,
