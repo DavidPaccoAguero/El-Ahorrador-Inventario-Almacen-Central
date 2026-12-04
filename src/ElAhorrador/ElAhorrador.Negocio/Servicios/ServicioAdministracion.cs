@@ -23,17 +23,30 @@ public sealed class ServicioAdministracion(IRepositorioAdministracion repositori
         Guardar(sesion, jefe => repositorio.Verificar(jefe, grupo, fecha, observacion.Trim()));
     }
 
-    public DataTable Historial(Sesion sesion, FiltroHistorial filtro) =>
-        Leer(sesion, jefe => repositorio.Historial(jefe, filtro));
+    public DataTable Historial(Sesion sesion, FiltroHistorial filtro)
+    {
+        Jefe(sesion);
+        if (filtro is null)
+            throw new InvalidOperationException("Indique los filtros de consulta del historial.");
+        if (filtro.Desde.Date > filtro.Hasta.Date)
+            throw new InvalidOperationException("La fecha inicial debe ser anterior o igual a la final.");
+
+        return Leer(sesion, jefe => repositorio.Historial(jefe, filtro));
+    }
 
     public DataTable Cuentas(Sesion sesion) => Leer(sesion, repositorio.Cuentas);
 
     public void GuardarCuenta(Sesion sesion, DatosCuenta cuenta)
     {
+        Jefe(sesion);
+        if (cuenta is null)
+            throw new InvalidOperationException("Ingrese los datos de la cuenta de usuario.");
+
+        string claveTexto = cuenta.Clave ?? string.Empty;
         if (string.IsNullOrWhiteSpace(cuenta.Usuario) || cuenta.Usuario.Length > 40 ||
             string.IsNullOrWhiteSpace(cuenta.Nombre) || cuenta.Nombre.Length > 120)
             throw new InvalidOperationException("Ingrese usuario y nombre completo dentro de sus límites.");
-        if ((cuenta.Id == 0 || cuenta.Clave.Length > 0) && (cuenta.Clave.Length < 8 || cuenta.Clave.Length > 128))
+        if ((cuenta.Id == 0 || claveTexto.Length > 0) && (claveTexto.Length < 8 || claveTexto.Length > 128))
             throw new InvalidOperationException("La contraseña debe tener entre 8 y 128 caracteres.");
 
         Guardar(sesion, jefe =>
@@ -59,12 +72,67 @@ public sealed class ServicioAdministracion(IRepositorioAdministracion repositori
 
     public DataTable Catalogo(Sesion sesion, CatalogoAdministrable catalogo) =>
         Leer(sesion, jefe => repositorio.Catalogo(jefe, catalogo));
-    public void GuardarZona(Sesion sesion, DatosZona zona) => Guardar(sesion, jefe => repositorio.GuardarZona(jefe, zona));
-    public void GuardarUbicacion(Sesion sesion, DatosUbicacion ubicacion) =>
+    public void GuardarZona(Sesion sesion, DatosZona zona)
+    {
+        Jefe(sesion);
+        if (zona is null)
+            throw new InvalidOperationException("Ingrese los datos de la zona.");
+        if (string.IsNullOrWhiteSpace(zona.Nombre) || zona.Nombre.Trim().Length > 80)
+            throw new InvalidOperationException("Ingrese un nombre de zona de hasta 80 caracteres.");
+        if (zona.Descripcion is not null && zona.Descripcion.Length > 250)
+            throw new InvalidOperationException("La descripción de la zona no puede superar los 250 caracteres.");
+        if (zona.Clase <= 0)
+            throw new InvalidOperationException("Seleccione una clasificación válida para la zona.");
+        if (zona.Activa && !zona.Seco && !zona.Refrigerado && !zona.Congelado)
+            throw new InvalidOperationException("Una zona activa debe habilitar al menos una condición de conservación.");
+
+        Guardar(sesion, jefe => repositorio.GuardarZona(jefe, zona));
+    }
+
+    public void GuardarUbicacion(Sesion sesion, DatosUbicacion ubicacion)
+    {
+        Jefe(sesion);
+        if (ubicacion is null)
+            throw new InvalidOperationException("Ingrese los datos de la ubicación.");
+        if (string.IsNullOrWhiteSpace(ubicacion.Codigo) || ubicacion.Codigo.Trim().Length > 30 ||
+            string.IsNullOrWhiteSpace(ubicacion.Nombre) || ubicacion.Nombre.Trim().Length > 80)
+            throw new InvalidOperationException("Ingrese código y nombre válidos para la ubicación.");
+        if (ubicacion.Zona <= 0 || ubicacion.Conservacion <= 0)
+            throw new InvalidOperationException("Seleccione una zona y una condición de conservación válidas.");
+
         Guardar(sesion, jefe => repositorio.GuardarUbicacion(jefe, ubicacion));
-    public void GuardarUnidad(Sesion sesion, DatosUnidad unidad) => Guardar(sesion, jefe => repositorio.GuardarUnidad(jefe, unidad));
-    public void GuardarExistencia(Sesion sesion, int producto, int unidad, int ubicacion, bool activo) =>
+    }
+
+    public void GuardarUnidad(Sesion sesion, DatosUnidad unidad)
+    {
+        Jefe(sesion);
+        if (unidad is null)
+            throw new InvalidOperationException("Ingrese los datos de la unidad de medida.");
+        if (string.IsNullOrWhiteSpace(unidad.Nombre) || unidad.Nombre.Trim().Length > 60 ||
+            string.IsNullOrWhiteSpace(unidad.Simbolo) || unidad.Simbolo.Trim().Length > 15)
+            throw new InvalidOperationException("Ingrese nombre y símbolo válidos para la unidad.");
+
+        string dimension = (unidad.Dimension ?? string.Empty).Trim().ToUpperInvariant();
+        if (dimension != "MASA" && dimension != "VOLUMEN" && dimension != "UNIDAD" && dimension != "PRESENTACION")
+            throw new InvalidOperationException("Seleccione una dimensión válida (MASA, VOLUMEN, UNIDAD o PRESENTACION).");
+
+        if ((dimension == "MASA" || dimension == "VOLUMEN") && (!unidad.Factor.HasValue || unidad.Factor.Value <= 0m))
+            throw new InvalidOperationException("Las unidades de masa o volumen requieren un factor de equivalencia positivo.");
+
+        if ((dimension == "UNIDAD" || dimension == "PRESENTACION") && unidad.Factor.HasValue)
+            throw new InvalidOperationException("Las unidades enteras o presentaciones comerciales no admiten factor de equivalencia.");
+
+        Guardar(sesion, jefe => repositorio.GuardarUnidad(jefe, unidad));
+    }
+
+    public void GuardarExistencia(Sesion sesion, int producto, int unidad, int ubicacion, bool activo)
+    {
+        Jefe(sesion);
+        if (producto <= 0 || unidad <= 0 || ubicacion <= 0)
+            throw new InvalidOperationException("Seleccione un producto, una unidad y una ubicación válidos.");
+
         Guardar(sesion, jefe => repositorio.GuardarExistencia(jefe, producto, unidad, ubicacion, activo));
+    }
 
     private static void ValidarObservacion(string observacion)
     {
