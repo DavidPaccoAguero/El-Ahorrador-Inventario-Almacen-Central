@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\ElAhorrador.Entidades\ElAhorrador.Entidades.csproj" />
+    <ProjectReference Include="..\ElAhorrador.Seguridad\ElAhorrador.Seguridad.csproj" />
+    <ProjectReference Include="..\ElAhorrador.Datos\ElAhorrador.Datos.csproj" />
+    <ProjectReference Include="..\ElAhorrador.Negocio\ElAhorrador.Negocio.csproj" />
+  </ItemGroup>
+
+</Project>
